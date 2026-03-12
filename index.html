@@ -1,0 +1,2419 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulateur LBO — Valmont Advisory</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Outfit:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060F24;--surface:#0B1A3B;--surface2:#132652;--surface3:#1a3060;
+  --border:rgba(138,155,181,0.15);--border2:rgba(138,155,181,0.25);
+  --gold:#C9A96E;--gold2:#DFC499;--golddim:rgba(201,169,110,0.12);
+  --text:#FAFBFD;--text2:#8A9BB5;--text3:#5a6d88;
+  --green:#4a9e6a;--red:#c05a4a;--blue:#5b8fd4;--purple:#8a6ab5;--orange:#c0824a;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;font-size:13px;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(201,169,110,0.018) 1px,transparent 1px),linear-gradient(90deg,rgba(201,169,110,0.018) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0}
+.container{max-width:1160px;margin:0 auto;padding:40px 24px 120px;position:relative;z-index:1}
+
+/* ── HEADER ── */
+header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:48px;padding-bottom:28px;border-bottom:1px solid var(--border)}
+.logo{display:flex;align-items:center}
+.logo img{height:36px;transition:opacity .2s}
+.logo span{color:var(--gold)}
+.header-meta{text-align:right;font-size:10px;color:var(--text3);letter-spacing:0.12em;line-height:1.8}
+
+/* ── STEP NAV ── */
+.steps{display:flex;margin-bottom:40px;border-bottom:1px solid var(--border);overflow-x:auto;-ms-overflow-style:none;scrollbar-width:none;cursor:grab;user-select:none}
+.steps::-webkit-scrollbar{display:none}
+.steps.dragging{cursor:grabbing}
+.step-btn{padding:12px 18px;font-size:9px;letter-spacing:0.16em;text-transform:uppercase;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;transition:all .2s;background:none;border-top:none;border-left:none;border-right:none;font-family:'Outfit',sans-serif}
+.step-btn:hover{color:var(--text2)}
+.step-btn.active{color:var(--gold);border-bottom-color:var(--gold)}
+.step-btn.done{color:var(--text2)}
+.step-btn.done::before{content:'✓ ';color:var(--green)}
+
+/* ── SECTIONS ── */
+.section{display:none}.section.active{display:block}
+.card{background:var(--surface);border:1px solid var(--border);padding:28px;margin-bottom:20px}
+.section-label{font-size:10px;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);margin-bottom:20px;display:flex;align-items:center;gap:12px}
+.section-label::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--border2),transparent)}
+.sub-label{font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:var(--text3);margin-bottom:14px;margin-top:20px}
+.divider{height:1px;background:var(--border);margin:24px 0}
+
+/* ── GRIDS ── */
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+
+/* ── INPUTS ── */
+.inp-group{margin-bottom:16px}
+.inp-label{display:block;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--text3);margin-bottom:7px}
+.inp-wrap{position:relative}
+.inp-wrap input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'Outfit',sans-serif;font-size:14px;padding:10px 44px 10px 14px;outline:none;transition:border-color .2s;-webkit-appearance:none}
+.inp-wrap input:focus{border-color:var(--gold)}
+.inp-unit{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--text3);pointer-events:none}
+
+/* ── SLIDERS ── */
+.sl-group{margin-bottom:16px}
+.sl-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sl-label{font-size:10px;letter-spacing:0.13em;text-transform:uppercase;color:var(--text3)}
+.sl-val{font-size:13px;color:var(--gold);font-weight:500;min-width:60px;text-align:right}
+input[type=range]{width:100%;height:2px;-webkit-appearance:none;background:var(--border2);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--gold);cursor:pointer;border-radius:0;transition:transform .15s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.3)}
+
+/* ── KPI CARDS ── */
+.kpi{background:var(--surface);border:1px solid var(--border);padding:20px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:0;transition:opacity .3s}
+.kpi:hover::before{opacity:1}
+.kpi-label{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+.kpi-val{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:300;line-height:1;margin-bottom:5px}
+.kpi-val.gold{color:var(--gold)}.kpi-val.pos{color:var(--green)}.kpi-val.neg{color:var(--red)}
+.kpi-sub{font-size:10px;color:var(--text3);margin-top:4px}
+
+/* ── TABLES ── */
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3);padding:8px 12px;text-align:left;border-bottom:1px solid var(--border2);border:1px solid var(--border);background:var(--surface2)}
+.tbl th.r{text-align:right}
+.tbl td{padding:8px 12px;border:1px solid var(--border);color:var(--text2);font-size:12px}
+.tbl td.r{text-align:right;font-family:'Outfit',sans-serif;color:var(--text)}
+.tbl td.gold{color:var(--gold);font-family:'Outfit',sans-serif;text-align:right;font-weight:500}
+.tbl td.pos{color:var(--green);font-family:'Outfit',sans-serif;text-align:right}
+.tbl td.neg{color:var(--red);font-family:'Outfit',sans-serif;text-align:right}
+.tbl td.r2{text-align:right;font-family:'Outfit',sans-serif;color:var(--text3);font-size:11px}
+.tbl tr.tbl-sec td{font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);background:var(--surface2);border-top:1px solid var(--border2);padding:6px 12px}
+.tbl tr.tbl-tot td{font-weight:500;color:var(--text);border-top:2px solid var(--border2);background:var(--surface2)}
+.tbl tr.tbl-sub td{color:var(--text3);font-size:11px}
+.tbl tr.tbl-sub td:first-child{padding-left:28px}
+.tbl-in input,.tbl-in select{background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'Outfit',sans-serif;font-size:12px;padding:4px 8px;outline:none}
+.tbl-in select{cursor:pointer}
+
+/* ── BUTTONS ── */
+.btn{padding:10px 20px;font-size:9px;letter-spacing:0.18em;text-transform:uppercase;cursor:pointer;font-family:'Outfit',sans-serif;border:1px solid;transition:all .2s}
+.btn-primary{background:var(--golddim);border-color:var(--gold);color:var(--gold)}
+.btn-primary:hover{background:var(--gold);color:var(--bg)}
+.btn-gold{background:transparent;border-color:var(--border2);color:var(--text3)}
+.btn-gold:hover{border-color:var(--gold);color:var(--gold)}
+.btn-rm{background:transparent;border:1px solid var(--border);color:var(--text3);padding:2px 7px;cursor:pointer;font-size:11px}
+.btn-rm:hover{border-color:var(--red);color:var(--red)}
+.btn-next{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.btn-next button{padding:12px 32px;font-size:9px;letter-spacing:0.2em;text-transform:uppercase;cursor:pointer;background:var(--golddim);border:1px solid var(--gold);color:var(--gold);font-family:'Outfit',sans-serif;transition:all .2s}
+.btn-next button:hover{background:var(--gold);color:var(--bg)}
+
+/* ── TOGGLE BUTTONS ── */
+.toggle-row{display:flex;gap:0}
+.tog-btn{flex:1;padding:10px 16px;font-size:9px;letter-spacing:0.16em;text-transform:uppercase;cursor:pointer;background:var(--surface2);border:1px solid var(--border);color:var(--text3);font-family:'Outfit',sans-serif;transition:all .2s;text-align:center}
+.tog-btn+.tog-btn{border-left:none}
+.tog-btn:hover{color:var(--text2)}
+.tog-btn.active{background:var(--golddim);border-color:var(--gold);color:var(--gold)}
+
+/* ── DEBT SECTION ── */
+.debt-section{border:1px solid var(--border);margin-bottom:12px}
+.debt-section.active{border-color:var(--border2)}
+.debt-header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;cursor:pointer;user-select:none}
+.debt-header:hover{background:var(--surface2)}
+.debt-title{font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:var(--text2)}
+.debt-toggle{width:36px;height:18px;background:var(--surface3);border:1px solid var(--border2);position:relative;transition:all .2s}
+.debt-toggle::after{content:'';position:absolute;width:12px;height:12px;background:var(--text3);top:2px;left:2px;transition:all .2s}
+.debt-toggle.on{background:var(--golddim);border-color:var(--gold)}
+.debt-toggle.on::after{background:var(--gold);left:20px}
+.debt-params{display:none;padding:0 18px 18px}
+.debt-params.show{display:block}
+
+/* ── NOTES ── */
+.note{font-size:11px;color:var(--text3);line-height:1.7;padding:10px 14px;border:1px solid var(--border);background:var(--surface2);margin-top:10px}
+.note.ok{border-color:var(--green);color:var(--green)}
+.note.warn{border-color:var(--gold);color:var(--gold)}
+.note.err{border-color:var(--red);color:var(--red)}
+
+/* ── TAGS ── */
+.tag{font-size:9px;letter-spacing:0.12em;text-transform:uppercase;padding:2px 7px;border:1px solid;margin-left:6px;vertical-align:middle}
+.tag-f{color:var(--blue);border-color:var(--blue)}
+.tag-m{color:var(--green);border-color:var(--green)}
+.tag-i{color:var(--purple);border-color:var(--purple)}
+
+/* ── SENSITIVITY TABLE ── */
+.sens-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.sens-tbl th{padding:7px 12px;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);text-align:center;border:1px solid var(--border);background:var(--surface2)}
+.sens-tbl th:first-child{text-align:left}
+.sens-tbl td{padding:8px 12px;text-align:center;border:1px solid var(--border);font-family:'Outfit',sans-serif;font-size:12px;color:var(--text2)}
+.sens-tbl td.rh{text-align:left;color:var(--text3);font-size:10px;background:var(--surface2)}
+.sens-vhi{background:rgba(74,158,106,0.25);color:var(--green)}
+.sens-hi{background:rgba(74,158,106,0.12);color:var(--green)}
+.sens-mid{background:rgba(201,168,76,0.12);color:var(--gold)}
+.sens-low{background:rgba(192,90,74,0.12);color:var(--red)}
+.sens-act{outline:2px solid var(--gold);outline-offset:-2px;font-weight:600}
+
+/* ── WATERFALL ── */
+.wf-bar{display:grid;grid-template-columns:160px 1fr 100px;align-items:center;gap:16px;margin-bottom:12px}
+.wf-label{font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);text-align:right}
+.wf-track{height:14px;background:var(--surface2);border:1px solid var(--border);overflow:hidden}
+.wf-fill{height:100%;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.wf-val{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:300;color:var(--gold)}
+
+/* ── PROCEEDS ── */
+.proc-investor{background:var(--surface);border:1px solid var(--border);padding:18px;margin-bottom:10px}
+.proc-name{font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.proc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.proc-item label{font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);display:block;margin-bottom:6px}
+.proc-item .val{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300}
+.proc-item .val.gold{color:var(--gold)}.proc-item .val.pos{color:var(--green)}.proc-item .val.neg{color:var(--red)}
+
+/* ── DEBT SCHEDULE ── */
+.ds-band{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--border);border:1px solid var(--border);margin-bottom:20px}
+.ds-band-cell{background:var(--surface);padding:14px 16px}
+.ds-band-cell .lbl{font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+.ds-band-cell .val{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300}
+.ds-block{margin-bottom:28px}
+.ds-block-header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2);border:1px solid var(--border2);margin-bottom:0}
+.ds-block-title{font-size:10px;letter-spacing:0.18em;text-transform:uppercase;font-weight:500}
+.ds-block-title.ta{color:var(--blue)}.ds-block-title.tb{color:var(--purple)}.ds-block-title.mezz{color:var(--orange)}.ds-block-title.uni{color:var(--green)}.ds-block-title.total{color:var(--gold)}
+.ds-block-meta{font-size:10px;color:var(--text3);display:flex;gap:20px}
+.ds-block-meta span strong{color:var(--text2)}
+.ds-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.ds-tbl th{font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3);padding:7px 12px;text-align:right;border:1px solid var(--border);background:var(--surface2)}
+.ds-tbl th:first-child{text-align:left}
+.ds-tbl td{padding:7px 12px;border:1px solid var(--border);text-align:right;font-family:'Outfit',sans-serif;font-size:12px;color:var(--text2)}
+.ds-tbl td:first-child{text-align:left;color:var(--text3);font-size:10px;letter-spacing:0.08em;text-transform:uppercase}
+.ds-tbl tr.y0 td{background:rgba(255,255,255,.02);color:var(--text3)}
+.ds-tbl tr.y0 td:first-child{color:var(--text3)}
+.ds-tbl tr:hover td{background:rgba(201,168,76,.03)}
+.ds-tbl td.dg{color:var(--gold);font-weight:500}
+.ds-tbl td.dn{color:var(--red)}
+.ds-tbl td.dp{color:var(--green)}
+.ds-tbl td.dw{color:var(--orange)}
+.ds-tbl tr.dtot td{border-top:2px solid var(--border2);font-weight:500;color:var(--text)}
+.ds-tbl tr.dtot td:first-child{color:var(--gold)}
+.ds-checks{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.ds-chk{font-size:10px;padding:5px 12px;border:1px solid var(--border);color:var(--text3)}
+.ds-chk.ok{border-color:var(--green);color:var(--green)}
+.ds-chk.warn{border-color:var(--gold);color:var(--gold)}
+.ds-chk.err{border-color:var(--red);color:var(--red)}
+
+/* ── AI BOX ── */
+.ai-box{background:var(--surface2);border:1px solid var(--border2);border-left:2px solid var(--gold);padding:24px;margin-top:24px;display:none}
+.ai-box.show{display:block}
+.ai-hdr{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.ai-dot{width:6px;height:6px;background:var(--gold);border-radius:50%;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.ai-title{font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold)}
+.ai-content{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:300;line-height:1.8;color:var(--text2);white-space:pre-wrap}
+
+/* ── CAP TABLE (Excel-style) ── */
+.cap-tbl{width:100%;border-collapse:collapse;font-family:'Outfit',sans-serif;font-size:12px}
+.cap-th{font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3);padding:8px 10px;border-bottom:2px solid var(--border2);background:var(--surface2)}
+.cap-th-r{text-align:right}
+.cap-tbl td{padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.cap-pencil{background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;padding:3px;transition:all .2s;opacity:0.3;line-height:1;vertical-align:middle}
+.cap-pencil:hover{color:var(--gold);opacity:1}
+.cap-static{font-size:12px;color:var(--text2);cursor:default;vertical-align:middle}
+.cap-static-pct{font-size:12px;color:var(--text);font-weight:500;cursor:default;vertical-align:middle}
+.cap-static .tag{vertical-align:middle}
+.cap-edit-wrap{display:none;vertical-align:middle}
+.cap-edit-wrap.editing{display:inline-block}
+.cap-edit-wrap input{background:var(--surface2);border:1px solid var(--gold);color:var(--gold);font-family:'Outfit',sans-serif;font-size:12px;padding:3px 8px;outline:none;border-radius:0}
+.cap-edit-wrap input[type=text]{width:150px}
+.cap-edit-wrap input[type=number]{width:60px;text-align:right}
+.cap-select{background:var(--surface2);border:1px solid var(--border);color:var(--text2);font-family:'Outfit',sans-serif;font-size:11px;padding:4px 8px;outline:none;cursor:pointer;border-radius:0;transition:border-color .2s}
+.cap-select:hover,.cap-select:focus{border-color:var(--gold);color:var(--gold)}
+.cap-name-cell{min-width:200px;white-space:nowrap}
+.cap-cat-cell{min-width:130px}
+.cap-pct-cell{text-align:right;min-width:100px;white-space:nowrap}
+.cap-del-cell{width:36px;text-align:center}
+.cap-sub td{font-size:11px;color:var(--text3);border-bottom:1px solid var(--border2);background:var(--surface2);padding:8px 10px}
+.cap-sub td.cap-sub-label{padding-left:24px;letter-spacing:0.10em;text-transform:uppercase;font-weight:500;color:var(--text2)}
+.cap-sub td.cap-sub-val{text-align:right;color:var(--gold);font-weight:600;font-size:13px}
+.cap-add-btn{padding:5px 12px;font-size:9px;letter-spacing:0.12em;text-transform:uppercase;cursor:pointer;font-family:'Outfit',sans-serif;background:transparent;transition:all .2s}
+.cap-add-f{color:var(--blue);border:1px solid var(--blue)}.cap-add-f:hover{background:rgba(74,122,181,0.15)}
+.cap-add-m{color:var(--green);border:1px solid var(--green)}.cap-add-m:hover{background:rgba(74,158,106,0.15)}
+.cap-add-i{color:var(--purple);border:1px solid var(--purple)}.cap-add-i:hover{background:rgba(138,106,181,0.15)}
+
+/* ── VALUATION TABLE (Excel-style) ── */
+.valo-layout{display:flex;gap:28px;align-items:flex-start}
+.valo-tbl{flex:1;max-width:640px;border-collapse:collapse;font-family:'Outfit',sans-serif}
+.valo-side-panel{width:220px;flex-shrink:0;padding-top:40px}
+.valo-side-block{border:1px solid var(--border);padding:14px 16px;margin-bottom:12px;background:var(--surface2)}
+.valo-side-label{font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
+.valo-side-val-row{display:flex;align-items:center;gap:6px}
+.valo-side-detail{font-size:10px;color:var(--text3);margin-top:6px}
+.valo-th-left{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);padding:8px 14px 8px 14px;text-align:left;border-bottom:2px solid var(--gold);font-weight:400}
+.valo-th-right{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);padding:8px 14px;text-align:right;border-bottom:2px solid var(--gold);font-weight:400}
+.valo-th-icon{width:36px;border-bottom:2px solid var(--gold)}
+.valo-row td{padding:7px 14px;border-bottom:1px solid var(--border)}
+.valo-label{color:var(--text2);font-size:12px;white-space:nowrap}
+.valo-label-sub{color:var(--text3);font-size:11px}
+.valo-label-indent{padding-left:28px!important;color:var(--text3);font-size:11px}
+.valo-label-bold{color:var(--text);font-weight:500;font-size:12px}
+.valo-label-hero{color:var(--gold);font-weight:500;font-size:13px;letter-spacing:0.06em}
+.valo-val{text-align:right;color:var(--text);font-family:'Outfit',sans-serif;font-size:13px;padding-right:4px!important}
+.valo-val-bold{font-weight:500;color:var(--text)}
+.valo-val-gold{color:var(--gold);font-weight:500;font-size:14px}
+.valo-val-hero{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;color:var(--gold);padding:12px 14px 12px 14px!important}
+.valo-row-hero td{border-bottom:2px solid var(--gold);border-top:2px solid var(--gold);background:rgba(201,168,76,0.04)}
+.valo-row-bold td{border-bottom:1px solid var(--border2)}
+.valo-spacer td{padding:5px 0;border:none}
+/* Pencil column */
+.valo-pencil-cell{width:36px;text-align:center;padding:0 4px!important;border-bottom:1px solid var(--border)}
+.valo-pencil{background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:4px;transition:all .2s;opacity:0.35;line-height:1}
+.valo-pencil:hover{color:var(--gold);opacity:1}
+/* Static value display (default state) */
+.valo-static{font-family:'Outfit',sans-serif;font-size:13px;color:var(--text);cursor:default}
+/* Editable cell — hidden by default, shown on pencil click */
+.valo-input-wrap{display:none;justify-content:flex-end;align-items:center}
+.valo-input-wrap.editing{display:flex}
+.valo-input-wrap input{background:var(--surface2);border:1px solid var(--gold);color:var(--gold);font-family:'Outfit',sans-serif;font-size:13px;text-align:right;width:96px;padding:3px 8px;outline:none;border-radius:0}
+/* Slider row */
+.valo-slider-cell{padding-right:14px!important}
+.valo-slider-wrap{display:flex;align-items:center;gap:12px;justify-content:flex-end}
+.valo-slider-wrap input[type=range]{width:180px}
+.valo-slider-val{font-size:13px;color:var(--gold);font-weight:500;min-width:48px;text-align:right}
+/* Adj panel */
+.valo-adj-inner{padding:12px 14px 14px 28px;background:var(--surface2);border-bottom:1px solid var(--border)}
+
+/* ── FOOTER ── */
+footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--border);display:flex;justify-content:space-between}
+.footer-l{font-size:10px;color:var(--text3);letter-spacing:0.1em;line-height:1.8}
+.footer-r{font-family:'Cormorant Garamond',serif;font-size:12px;color:var(--text3);letter-spacing:0.15em}
+.disclaimer{font-size:10px;color:var(--text3);line-height:1.6;margin-top:16px;padding:16px;border:1px solid var(--border)}
+
+@media(max-width:900px){.g4,.g5{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}.proc-grid{grid-template-columns:repeat(2,1fr)}.ds-band{grid-template-columns:repeat(3,1fr)}.wf-bar{grid-template-columns:100px 1fr 80px}}
+@media(max-width:600px){.g2,.g3,.g4,.g5{grid-template-columns:1fr}.ds-band{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div class="logo"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAO4AAABQCAYAAAAeLkknAAABCGlDQ1BJQ0MgUHJvZmlsZQAAeJxjYGA8wQAELAYMDLl5JUVB7k4KEZFRCuwPGBiBEAwSk4sLGHADoKpv1yBqL+viUYcLcKakFicD6Q9ArFIEtBxopAiQLZIOYWuA2EkQtg2IXV5SUAJkB4DYRSFBzkB2CpCtkY7ETkJiJxcUgdT3ANk2uTmlyQh3M/Ck5oUGA2kOIJZhKGYIYnBncAL5H6IkfxEDg8VXBgbmCQixpJkMDNtbGRgkbiHEVBYwMPC3MDBsO48QQ4RJQWJRIliIBYiZ0tIYGD4tZ2DgjWRgEL7AwMAVDQsIHG5TALvNnSEfCNMZchhSgSKeDHkMyQx6QJYRgwGDIYMZAKbWPz9HbOBQAAANfUlEQVR42u2dbW9cxRXH/2d3vV7b68QJz1StAritqlain4BKLaIIEESAaJRWAZEoQSkKFfAxaESQiSCCKFQkAkQQjhwEUUBVP0BftG/atIWShvJUQuz42bt7+mL/w45v7u7OfVjjTc5Psmzf3Tt37tw5cx5m5lzAMAzDMAzDMAzDMAzDMAzDMAzDMAzDMAzDMAzDMAzDMAzDMAzDMAzDMAzDMAzDMAzDMAzDMBIhoV9U1cMArgZQ46GKiNyVd4VU9W3WawXAmIjcHnDOAQDjAJZ4qAFgOGv9VPUUgBkABQAlEbm3Fw8hch1X/w0ickdO5b8GYAhA3R0CUBWRX6Ys7wiADQDKfFZ11tlR4E8DwDKAz0Tk8ZTXuZpluHLnRWR7Dm3yHoBpAIMAvhaRRyKfvwtgLomMJK0CgBERuTPNyaVgCRd5VFVPAJhNcl5KptkpzgR+/xYAFwAUvQ4kqjqRpsN4LHIwKEY6Zt7413GC+7WqHhaRR3Mov8o29csvJezoBwF8jwP3EvsBWGaRHVzYIZXfa/CzG1R1CsCSiDyQ4LJL/Fnh/3UAFVU9JCK7c2jzZdZ1KebzGX4uXYRPvHZ11AIEvpal8kkF8ByA63iji6o6KSL35ah5jrNBC9QI2wK17ZLXcUrsMAvsaP1IgQ/22hza9BDbVDJYWycoPNPsrCUAY6znDIV4yftsiINFhefNU3uVWdZ8yLONocjrXKeqz4jI0zlYm+3a4SrWudChjAbvbyVyfEOX876xCtdEcEVkL0fOxR6ZEAMUuAqAzwPPGae2HQBwkaPyZmemqepzIrKvD4W3CGBJVZ8Vkd9lKOd6tksxhdAf8NrXDYyjNC23JSjnODvpHAW9pKpTInJPwio1KBCzAH7QUx9S5BcJ3bs5ylO9Vy5VdGRPylkKVgHAHCudh7Z9kyOzACiLyM4E2lbpE+6kCTXErywD2LLG7ZNn7GERwM0Z2nQ/tYGkHGhv8oS2yLjBvSLycEIheEBEtgLY6LXptKqeTFifQW9Qu0glsh4osQ+uqUmWdCTaywZcTmpydaFM83AQwBcJfNt5atuvvOOfeA95RVWfS1mnxho+C2dmXuBPKYc63ELhL7PMWS9o1E3oT1JTi6dJtmbUYvfQjKx7wvdWQLt8MwB4rlARwEwK4b8sSKtRzgIY4d8LAY3frZO8QQEEgCER2ZVA2zYYnfu194B3U5iVHXdLHzyHBoABEXlMRPbQahAA8zQ101JnuXvYrqWAtn3LM69dRH17HjdK4a2iFYkuBN7DEM9/0HOFChT+SRPccK1bYePV0/hPEYapbYcAfJZCm8zEfP4Zta5k1LpriW9uTfP5KAehNK7HLAfYz3lsIlCDD3qCVRWR+3O+z095DeduTSbsf3d6wg/GAl43wQ3jYwpakY2fSitwjtFNLQwk9G3r9Lu2xzzc3Rxc+kXrAkBDVZ9h/bejFXVcUNVXU7gedQCD3tTJQEDbHmGgxU3znO9B4Ocxr35p3a1/sP81OOiXVPUVE9xkWjeoU3TRthUAXyYImjhtO9/he1/k5Ot+GxoXbJcif48lGAyPsl3aWSOd2IDWHOyQiOzo0b1+TbPdWUTPJ+x/T7EM93wXAWxkQM4EN0DruoZL7Iup6jFP8CoJtO0KO/lwp2kJLl6oOK3VD1rXn5ukiTrkmYOHAovZiGbwMGqNhEQ+S56JXujhfT7sDfYrSQYmr4ydnqtWpKUwboIbrnW/CYKkGN2XWUZoJHmco2uJv7tx3uuMyxT8fsJN5SwCuDFgYHvRa5+VjNftdVS97FwEb4BK2gcf8nzyKybSnMeIes4LAs2HBgmobd30RDlkaR+FbpEPqcqH1u3B7mAgwy1tu6nPntE/Patm2fnAHbiBbTSccHnhKl87gYbO5NPnodk5TTWG1lLO6XU0x7s+BZdTFwMpRs4qfalyAt/2Fpq8ZcSvL23HNOvYTxFm175PRvy48Q4D2+89LSsZ+oRmLCPJtcQT4CztdDdakeYCNe+kCW5nPo34uq910Zyver7tSKBvu98T1kTahH6e7+ve3GfP6RO05qUlYGAboqbOQk99XFLz+uFi1sK41HAjWtHqRa4RMMHtoHUH+bDrHPm6+bZO24auSXadsoTWqq0kuM0LJQZ6nu0jrbsHq6eGjnd4ng00F0w8lcF8lV77uJy6ccI6gGaEOA/OeP2vDqDILamXFXluzzuL1s6hWVU9Fje/yqmKBf5bCfFTKWRudK5GF6er6vtoRhT9wagR6Yzz3meZ1gB/S5zn4FiLGxipWWYp4OcyXGfG0+4LOW4tjLKJ9VU055ofz6NQEXlSVV9i+W5L4GZVPSAiT5jGvbTB9npat0GtGsdGNmYFwP8Ci7+Jwl6Ialt22E/RXKJ3kf7stPf/RU/bOoroswgzg2xuQclczGKDCoV6SER+m+E6v0Fr030NzY3seWvbCfaBQsRkzqutdrF8t6JvnhabmcodfDHnS85Ru/oP7A9YPW8bEkne7/ksccvvhnkfxQ4/cRbGYsDDLKyz57XEOq2guV/UtdExtIJ2X+ZwHbcRvMiYRd5+4vfY/m6d+dYeDHTbqEjcmuZpZrXwfXgzlZ0vxjC860QXIl8ZoymWxLcdp9YsxI3MSfd0eoGzAvLZ77qWWvchbkSfweqoepXHxlJuUI9e537OhbrVTVDVV6mNs2rbSbQ2MDR63F5bvawtRQAXVPVNblRYQO8zufSNxnVadwDNudk93gM7HPFtk66SGsljsTs79rCndfttpY2L9q6o6mveziq3wbzj7Se4zr+wehfPEDcuZBXaWbTyVI31QttGnve9dNvcIFHLuNvq8hRcCutoTIDkamqJoQTm3Ba0VgHlybJnXi928XW1F35Yhva9jwOP64gNtHbxbMvxOvsA/Bet6ZUldvopVX05ocC+GRHaAoX2rjVqM7eVsOG5HH1Nr0yF8wxWuQd3xBOWwUBt+6zn21byzG0lIg96JlToaqoGs32kaTPnZzUAFFKkbIl7bhoZgFd60OH38lmc5AC6iGZ0e5QuUQ3NaP5F/nbJAKp0i8oumIZWgHAYQI0LJtaSMwC+j+55pK5cwY3xhTahlbkx1Lfd4nWGXqzgcZpK0Iww7+cqpbjvuJF6FuGbv9tds9jmuCYImHwI4DtoJRIYTuBGNJBwpZKI3M0NDjdSWJ0AuzSsmwBcEwluLXkmfBncSZbCNE7aNu3u4WlOE23G6qlBySFQVc+rnt+2xvU158u8zgiA0cDMjS/QT64gQ/7fgMDFe/S76wBujfnaCDVZr9tpmBbJcEiwTET2MRezMzsrgdcZ5D0V0cpgEtpeu73nc5QmdAmrcyq7Qa3kWQVLaCaXeyhFu1RYzxIyZET07mEXI/AbPAErIvuqrVH2kzLWNt2RYRiGYRiGYRiGYRiGYRiGYRiGYRiGsU6QtbgINxhot6WO3mKNaL0KAGaZSDt6zgEAm0Lz/3q7Q9z/r4vIr2K+N4Fm4jWXcb8GYCZkhwxzBF+P1v7ZGoBz7TaL8x6G0H4hxYK/YYPnHERzccqOgPq8kXIBhHGloqqTqvp6t5SZqnqI64fbfT6hqu/FlaOqHwTW5ZJrMHuG//8zqvp+uxzGqvpOuyRkqnqU574UNyip6h+5Jzn62bFOO29U9QVVfTf6HR472uWe/2S90EgjuO/w9/5OKTNV9fmQl4ep6mFVPR1zbDLg3A9ijr2bdBBQ1VPRzPvcATMVcO6J6MZ0VX0l5BUj0ft2A0+77P2qepqZH43LjEKvhdZt3eIC/krWMpk1Y87XXDxW7aZtEfY6jkZAHe6ISQ8zFrLrh/tDN+fm6zRfwHxrnHkM4IsMSeOMK1Vwceni/I87mcMJ+DeAayPHznXRuuOBO1PmktaRg0iSl2NdiJi4oW87LLc5/pGzbDyfeWNer8Y0riDBZUf6S0Q77ET31K0hWuaJ6KDAd9GMtqnLQQSm/+S+349U9aSqfkBTdIrZJibanLYBydKLTmP17pw6uuxAYoDptjZ13oVmRgyXQO7HvdhRZawferpdzX+BlccZVT1BkzFvzqnq2zGa9Yc0KZMMDHHC8wK1+iiAP3v3J0j23iS3HW7VZfn6lrj9oSMU9o4Djqq+raonReR269omuGm07XG0z39UzqH8lxCzh1JEdsREiZ9HM0NDHgPRYyzzOQA/jWjQqxIUtQmXvuRspdNUk6q+oapTXfzos+iP9wAb61TjDlD7HYyY5IJm5sdyG80YyncB/L3NZ59Q67jUKD8RkZ8lGBRejM6ZxgjwPj/6zAHjdIL6V5NaHMzw+H636luXNsFNqw2nAHzYLWt8TEd3idS7lX8CwBKTmaGN1j0V0YadiJqsP1LVIyLySIc6vBKj8f+mqqe7makU+L/G3Hs9oHlrAYJrwmuCm4qxdkIV4atIR68CqHqv6fQ7c5F+ZQXARwzGdOJLzs+WReTn3eobEfzbuGjkFID/+Ku9mPTuRgCL0QyFblUUg3IlNDMkujc1XIPmKqxam/oMIyyyvNjFUqkih+Cfsf4Ra4KuGn6Cpn4tcECK+tfI8koQwzAMwzAMwzAMwzAMwzAMwzAMwzAMwzAMwzAMwzAMwzAMwzAMwzAMwzAMwzAMIxn/B712Ol9E7LxHAAAAAElFTkSuQmCC" alt="Valmont Advisory" style="height:38px"></div>
+  <div class="header-meta">
+    <div>Simulateur LBO — Document confidentiel</div>
+    <div id="hdr-date"></div>
+  </div>
+</header>
+
+<div class="steps">
+  <button class="step-btn active" onclick="goStep(0)">01 — Cap Table</button>
+  <button class="step-btn" onclick="goStep(1)">02 — Valorisation</button>
+  <button class="step-btn" onclick="goStep(2)">03 — Cash-out & Réinv.</button>
+  <button class="step-btn" onclick="goStep(3)">04 — Dette</button>
+  <button class="step-btn" onclick="goStep(4)">05 — Emplois / Ressources</button>
+  <button class="step-btn" onclick="goStep(5)">06 — Business Plan</button>
+  <button class="step-btn" onclick="goStep(6)">07 — Sortie</button>
+  <button class="step-btn" onclick="goStep(7)">08 — Proceeds & TRI</button>
+  <button class="step-btn" onclick="goStep(8)">09 — Échéancier</button>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     STEP 01 — CAP TABLE
+══════════════════════════════════════════════════════════════ -->
+<div class="section active" id="step-0">
+  <div class="card">
+    <div class="section-label">01 — Table de capitalisation pré-opération</div>
+    <p style="font-size:11px;color:var(--text3);margin-bottom:20px;line-height:1.7">Renseignez les actionnaires actuels. Cette table sert à calculer le cash-out de chaque actionnaire et le réinvestissement dans la nouvelle structure.</p>
+    <table class="cap-tbl">
+      <thead>
+        <tr>
+          <th class="cap-th" style="text-align:left">Actionnaire</th>
+          <th class="cap-th" style="text-align:left">Catégorie</th>
+          <th class="cap-th cap-th-r">% détention</th>
+          <th class="cap-th" style="width:36px"></th>
+        </tr>
+      </thead>
+      <tbody id="cap-body"></tbody>
+    </table>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:10px">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--text3)">Ajouter des actionnaires</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="cap-add-btn cap-add-f" onclick="addShareholder('fondateur')">+ Fondateur</button>
+          <button class="cap-add-btn cap-add-m" onclick="addShareholder('management')">+ Management</button>
+          <button class="cap-add-btn cap-add-i" onclick="addShareholder('investisseur')">+ Inv. Financier</button>
+        </div>
+      </div>
+      <div id="cap-check" class="note" style="margin:0;flex-shrink:0"></div>
+    </div>
+  </div>
+  <div class="btn-next"><span></span><button onclick="goStep(1)">Valorisation →</button></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     STEP 02 — VALORISATION
+══════════════════════════════════════════════════════════════ -->
+<div class="section" id="step-1">
+  <div class="card">
+    <div class="section-label">02 — Valorisation pré-deal</div>
+
+    <!-- ── VALUATION TABLE ── -->
+    <div class="valo-layout">
+    <table class="valo-tbl" id="valo-table">
+      <thead>
+        <tr>
+          <th class="valo-th-left">en m€</th>
+          <th class="valo-th-right">Année de référence</th>
+          <th class="valo-th-icon"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Chiffre d'affaires — editable -->
+        <tr class="valo-row" id="vrow-revenue">
+          <td class="valo-label">Chiffre d'affaires</td>
+          <td class="valo-val">
+            <span class="valo-static" id="vstat-revenue">20.0</span>
+            <div class="valo-input-wrap" id="vedit-revenue"><input type="number" id="revenue" value="20" min="0" step="0.5"></div>
+          </td>
+          <td class="valo-pencil-cell"><button class="valo-pencil" onclick="valoEdit('revenue')" title="Modifier">✎</button></td>
+        </tr>
+        <!-- EBITDA reporté — editable -->
+        <tr class="valo-row" id="vrow-ebitda">
+          <td class="valo-label">EBITDA reporté</td>
+          <td class="valo-val">
+            <span class="valo-static" id="vstat-ebitda">4.0</span>
+            <div class="valo-input-wrap" id="vedit-ebitda"><input type="number" id="ebitda" value="4" min="0" step="0.1"></div>
+          </td>
+          <td class="valo-pencil-cell"><button class="valo-pencil" onclick="valoEdit('ebitda')" title="Modifier">✎</button></td>
+        </tr>
+        <!-- + Ajustements — expandable -->
+        <tr class="valo-row valo-row-sub">
+          <td class="valo-label valo-label-sub">+ Ajustements</td>
+          <td class="valo-val" id="valo-adj-total" style="color:var(--text3)">-</td>
+          <td class="valo-pencil-cell"><button class="valo-pencil" onclick="toggleAdjPanel()" title="Détail des retraitements">✎</button></td>
+        </tr>
+        <!-- Adjustments detail panel (hidden) -->
+        <tr class="valo-adj-panel" id="valo-adj-panel" style="display:none">
+          <td colspan="3" style="padding:0">
+            <div class="valo-adj-inner">
+              <table class="tbl" style="margin-bottom:8px;font-size:11px">
+                <thead><tr><th>Libellé du retraitement</th><th class="r">Montant (M€)</th><th style="width:32px"></th></tr></thead>
+                <tbody id="adj-body"></tbody>
+              </table>
+              <button class="btn btn-gold" onclick="addAdj()" style="font-size:9px;padding:5px 12px">+ Retraitement</button>
+            </div>
+          </td>
+        </tr>
+        <!-- EBITDA de référence — calculated -->
+        <tr class="valo-row valo-row-bold">
+          <td class="valo-label valo-label-bold">EBITDA de référence</td>
+          <td class="valo-val valo-val-bold" id="valo-ebitda-ref">-</td>
+          <td class="valo-pencil-cell"></td>
+        </tr>
+        <!-- Spacer -->
+        <tr class="valo-spacer"><td colspan="3"></td></tr>
+        <!-- Multiple — slider -->
+        <tr class="valo-row">
+          <td class="valo-label">Multiple</td>
+          <td class="valo-val valo-slider-cell">
+            <div class="valo-slider-wrap">
+              <input type="range" id="entry_multiple" min="0" max="20" step="0.5" value="8">
+              <span class="valo-slider-val" id="entry_multiple_val">8.0x</span>
+            </div>
+          </td>
+          <td class="valo-pencil-cell"></td>
+        </tr>
+        <!-- Valeur d'Entreprise — calculated -->
+        <tr class="valo-row valo-row-bold">
+          <td class="valo-label valo-label-bold">Valeur d'Entreprise</td>
+          <td class="valo-val valo-val-gold" id="kv-ev">-</td>
+          <td class="valo-pencil-cell"></td>
+        </tr>
+        <!-- Spacer -->
+        <tr class="valo-spacer"><td colspan="3"></td></tr>
+        <!-- Dette financière brute — editable -->
+        <tr class="valo-row valo-row-sub" id="vrow-debt_gross">
+          <td class="valo-label valo-label-indent">Dette financière brute</td>
+          <td class="valo-val">
+            <span class="valo-static" id="vstat-debt_gross">-</span>
+            <div class="valo-input-wrap" id="vedit-debt_gross"><input type="number" id="debt_gross" value="0" min="0" step="0.1"></div>
+          </td>
+          <td class="valo-pencil-cell"><button class="valo-pencil" onclick="valoEdit('debt_gross')" title="Modifier">✎</button></td>
+        </tr>
+        <!-- Trésorerie — editable -->
+        <tr class="valo-row valo-row-sub" id="vrow-cash">
+          <td class="valo-label valo-label-indent">Trésorerie</td>
+          <td class="valo-val">
+            <span class="valo-static" id="vstat-cash">-</span>
+            <div class="valo-input-wrap" id="vedit-cash"><input type="number" id="cash" value="0" min="0" step="0.1"></div>
+          </td>
+          <td class="valo-pencil-cell"><button class="valo-pencil" onclick="valoEdit('cash')" title="Modifier">✎</button></td>
+        </tr>
+        <!-- Dette financière nette — calculated -->
+        <tr class="valo-row">
+          <td class="valo-label">Dette financière nette</td>
+          <td class="valo-val" id="kv-dfn" style="color:var(--text)">-</td>
+          <td class="valo-pencil-cell"></td>
+        </tr>
+        <!-- Spacer -->
+        <tr class="valo-spacer"><td colspan="3"></td></tr>
+        <!-- VALEUR DES TITRES — hero result -->
+        <tr class="valo-row valo-row-hero">
+          <td class="valo-label valo-label-hero">Valeur des Titres</td>
+          <td class="valo-val valo-val-hero" id="kv-eq">-</td>
+          <td class="valo-pencil-cell" style="border-bottom:2px solid var(--gold);border-top:2px solid var(--gold);background:rgba(201,168,76,0.04)"></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Side panel: refinancement & utilisation tréso -->
+    <div class="valo-side-panel">
+      <div class="valo-side-block">
+        <div class="valo-side-label">% dette à refinancer</div>
+        <div class="valo-side-val-row">
+          <span class="cap-static-pct" id="vstat-debt_refi_pct" style="font-size:13px">100.0%</span>
+          <div class="cap-edit-wrap" id="vedit-debt_refi_pct"><input type="number" id="debt_refi_pct" value="100" min="0" max="100" step="5" style="width:60px;text-align:right">%</div>
+          <button class="cap-pencil" onclick="valoSubEdit('debt_refi_pct')" title="Modifier">✎</button>
+        </div>
+        <div class="valo-side-detail" id="valo-refi-detail">Refi : -</div>
+      </div>
+      <div class="valo-side-block">
+        <div class="valo-side-label">Utilisation de trésorerie</div>
+        <div class="valo-side-val-row">
+          <span class="cap-static-pct" id="vstat-cash_use" style="font-size:13px;color:var(--text2)">0.0M€</span>
+          <div class="cap-edit-wrap" id="vedit-cash_use"><input type="number" id="cash_use" value="0" min="0" step="0.1" style="width:70px;text-align:right">M€</div>
+          <button class="cap-pencil" onclick="valoSubEdit('cash_use')" title="Modifier">✎</button>
+        </div>
+        <div class="valo-side-detail" id="valo-cashuse-detail">Max : -</div>
+      </div>
+    </div>
+  </div><!-- /valo-layout -->
+
+    <!-- Marge EBITDA (small KPI below) -->
+    <div style="margin-top:16px;font-size:11px;color:var(--text3);letter-spacing:0.08em">
+      Marge EBITDA ajustée : <span style="color:var(--text2);font-weight:500" id="kv-marge">—</span>
+    </div>
+
+    <!-- hidden elements for backward compat -->
+    <span id="dfn-display" style="display:none"></span>
+    <span id="ebitda-adj-total" style="display:none"></span>
+  </div>
+  <div class="btn-next"><button class="btn-prev" onclick="goStep(0)">← Cap Table</button><button onclick="goStep(2)">Cash-out & Réinvestissement →</button></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     STEP 03 — CASH-OUT & RÉINVESTISSEMENT
+══════════════════════════════════════════════════════════════ -->
+<div class="section" id="step-2">
+  <div class="card">
+    <div class="section-label">03 — Cash-out et réinvestissement par actionnaire</div>
+    <p style="font-size:11px;color:var(--text3);margin-bottom:20px;line-height:1.7">Définissez pour chaque actionnaire le % de titres cédés (cash-out) et le % réinvesti dans la nouvelle structure.</p>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>Actionnaire</th><th class="r">% détention</th><th class="r">Valeur titres</th>
+          <th class="r">% cash-out</th><th class="r">Cash-out (M€)</th>
+          <th class="r">% réinvesti</th><th class="r">Réinvestissement</th>
+        </tr>
+      </thead>
+      <tbody id="cashout-body"></tbody>
+      <tfoot>
+        <tr class="tbl-tot">
+          <td>Total</td>
+          <td class="r" id="co-tot-pct">—</td><td class="r" id="co-tot-val">—</td>
+          <td class="r" id="co-tot-cashout-pct">—</td><td class="gold" id="co-tot-cashout">—</td>
+          <td class="r" id="co-tot-reinv-pct">—</td><td class="gold" id="co-tot-reinv">—</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <div class="btn-next"><button class="btn-prev" onclick="goStep(1)">← Valorisation</button><button onclick="goStep(3)">Structure de dette →</button></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     STEP 04 — DETTE
+══════════════════════════════════════════════════════════════ -->
+<div class="section" id="step-3">
+  <div class="card">
+    <div class="section-label">04 — Structure de financement — Dette</div>
+    <p style="font-size:11px;color:var(--text3);margin-bottom:16px;line-height:1.7">Activez les instruments souhaités. Seuls les instruments actifs apparaissent dans le tableau Emplois/Ressources et le Business Plan.</p>
+
+    <!-- Euribor — small reference with pencil -->
+    <div style="margin-bottom:20px;display:flex;align-items:center;gap:10px">
+      <span style="font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3)">Euribor 3M :</span>
+      <span class="cap-static-pct" id="euribor-static" style="font-size:12px;color:var(--text2)">2.10%</span>
+      <div class="cap-edit-wrap" id="euribor-edit"><input type="number" id="euribor" value="2.1" min="0" max="6" step="0.05" style="width:70px;text-align:right">%</div>
+      <button class="cap-pencil" onclick="euriborEdit()" title="Modifier" style="margin-left:2px">✎</button>
+    </div>
+
+    <!-- SENIOR -->
+    <div class="debt-section" id="ds-senior">
+      <div class="debt-header" onclick="toggleDebt('senior')">
+        <span class="debt-title">Dette Senior — Tranche A & B</span>
+        <div class="debt-toggle" id="dt-senior"></div>
+      </div>
+      <div class="debt-params" id="dp-senior">
+
+        <!-- Levier senior -->
+        <div style="margin-top:14px;margin-bottom:18px">
+          <div class="sl-group">
+            <div class="sl-head"><span class="sl-label">Levier senior total (x EBITDA ajusté)</span><span class="sl-val" id="senior_lev_val">3.0x</span></div>
+            <input type="range" id="senior_lev" min="0" max="4" step="0.25" value="3">
+          </div>
+        </div>
+
+        <!-- Quantum TA / TB — hero display -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px">
+          <div style="background:var(--surface2);border:1px solid var(--border2);border-left:3px solid var(--blue);padding:16px 20px">
+            <div style="font-size:9px;letter-spacing:0.16em;text-transform:uppercase;color:var(--blue);margin-bottom:6px">Tranche A</div>
+            <div style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;color:var(--text);line-height:1" id="quantum-ta">—</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:6px" id="quantum-ta-detail">—</div>
+          </div>
+          <div style="background:var(--surface2);border:1px solid var(--border2);border-left:3px solid var(--purple);padding:16px 20px">
+            <div style="font-size:9px;letter-spacing:0.16em;text-transform:uppercase;color:var(--purple);margin-bottom:6px">Tranche B</div>
+            <div style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;color:var(--text);line-height:1" id="quantum-tb">—</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:6px" id="quantum-tb-detail">—</div>
+          </div>
+        </div>
+
+        <!-- Paramètres TA / TB -->
+        <div class="g2" style="gap:20px">
+          <div style="padding:14px;border:1px solid var(--border2);border-left:2px solid var(--blue)">
+            <div style="font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:var(--blue);margin-bottom:12px">Paramètres Tranche A</div>
+            <div class="sl-group"><div class="sl-head"><span class="sl-label">% du senior</span><span class="sl-val" id="ta_pct_val">70%</span></div><input type="range" id="ta_pct" min="10" max="100" step="5" value="70"></div>
+            <div class="sl-group"><div class="sl-head"><span class="sl-label">Spread (Euribor +)</span><span class="sl-val" id="ta_spread_val">1.90%</span></div><input type="range" id="ta_spread" min="0.5" max="5" step="0.1" value="1.9"></div>
+            <div class="sl-group"><div class="sl-head"><span class="sl-label">Maturité</span><span class="sl-val" id="ta_mat_val">6 ans</span></div><input type="range" id="ta_mat" min="3" max="10" step="1" value="6"></div>
+          </div>
+          <div style="padding:14px;border:1px solid var(--border2);border-left:2px solid var(--purple)">
+            <div style="font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:var(--purple);margin-bottom:12px">Paramètres Tranche B</div>
+            <div class="sl-group"><div class="sl-head"><span class="sl-label">% du senior</span><span class="sl-val" id="tb_pct_val">30%</span></div><input type="range" id="tb_pct" min="0" max="90" step="5" value="30"></div>
+            <div class="sl-group"><div class="sl-head"><span class="sl-label">Spread (Euribor +)</span><span class="sl-val" id="tb_spread_val">2.30%</span></div><input type="range" id="tb_spread" min="0.5" max="6" step="0.1" value="2.3"></div>
+            <div class="sl-group"><div class="sl-head"><span class="sl-label">Maturité</span><span class="sl-val" id="tb_mat_val">7 ans</span></div><input type="range" id="tb_mat" min="3" max="10" step="1" value="7"></div>
+          </div>
+        </div>
+        <div class="note" id="note-senior" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+    <!-- MEZZ -->
+    <div class="debt-section" id="ds-mezz">
+      <div class="debt-header" onclick="toggleDebt('mezz')">
+        <span class="debt-title">Mezzanine</span>
+        <div class="debt-toggle" id="dt-mezz"></div>
+      </div>
+      <div class="debt-params" id="dp-mezz">
+        <div class="g3" style="margin-top:14px">
+          <div class="sl-group"><div class="sl-head"><span class="sl-label">Levier (x EBITDA)</span><span class="sl-val" id="mezz_lev_val">1.5x</span></div><input type="range" id="mezz_lev" min="0" max="4" step="0.25" value="1.5"></div>
+          <div class="sl-group"><div class="sl-head"><span class="sl-label">Taux cash</span><span class="sl-val" id="mezz_rate_cash_val">5.0%</span></div><input type="range" id="mezz_rate_cash" min="0" max="15" step="0.5" value="5"></div>
+          <div class="sl-group"><div class="sl-head"><span class="sl-label">PIK capitalisé</span><span class="sl-val" id="mezz_pik_val">10.0%</span></div><input type="range" id="mezz_pik" min="0" max="15" step="0.5" value="10"></div>
+        </div>
+        <div class="note" id="note-mezz"></div>
+      </div>
+    </div>
+
+    <!-- UNITRANCHE -->
+    <div class="debt-section" id="ds-uni">
+      <div class="debt-header" onclick="toggleDebt('uni')">
+        <span class="debt-title">Unitranche</span>
+        <div class="debt-toggle" id="dt-uni"></div>
+      </div>
+      <div class="debt-params" id="dp-uni">
+        <div class="g3" style="margin-top:14px">
+          <div class="sl-group"><div class="sl-head"><span class="sl-label">Levier (x EBITDA)</span><span class="sl-val" id="uni_lev_val">4.5x</span></div><input type="range" id="uni_lev" min="0" max="7" step="0.25" value="4.5"></div>
+          <div class="sl-group"><div class="sl-head"><span class="sl-label">Spread (Euribor +)</span><span class="sl-val" id="uni_spread_val">6.50%</span></div><input type="range" id="uni_spread" min="3" max="12" step="0.25" value="6.5"></div>
+          <div class="sl-group"><div class="sl-head"><span class="sl-label">Maturité</span><span class="sl-val" id="uni_mat_val">7 ans</span></div><input type="range" id="uni_mat" min="3" max="10" step="1" value="7"></div>
+        </div>
+        <div class="note" id="note-uni"></div>
+      </div>
+    </div>
+
+    <div class="g3" style="margin-top:20px">
+      <div class="kpi"><div class="kpi-label">Dette totale</div><div class="kpi-val gold" id="kv-dette">—</div><div class="kpi-sub" id="kv-dette-sub">—</div></div>
+      <div class="kpi"><div class="kpi-label">Levier total (x EBITDA)</div><div class="kpi-val" id="kv-lev">—</div><div class="kpi-sub">Norme marché small-cap : 3–5x</div></div>
+      <div class="kpi"><div class="kpi-label">Service de la dette (N+1)</div><div class="kpi-val" id="kv-int">—</div><div class="kpi-sub" id="kv-int-sub">—</div></div>
+    </div>
+
+    <!-- DFN Bridge — Levier net au closing -->
+    <div class="divider"></div>
+    <div class="section-label">Levier net au closing — Bridge DFN</div>
+    <table class="tbl" style="max-width:580px;font-size:12px">
+      <thead><tr><th>Poste</th><th class="r">M€</th><th class="r">x EBITDA</th></tr></thead>
+      <tbody id="dfn-bridge-body"></tbody>
+    </table>
+  </div>
+  <div class="btn-next"><button class="btn-prev" onclick="goStep(2)">← Cash-out & Réinv.</button><button onclick="goStep(4)">Emplois / Ressources →</button></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     STEP 05 — EMPLOIS / RESSOURCES
+══════════════════════════════════════════════════════════════ -->
+<div class="section" id="step-4">
+  <div class="card">
+    <div class="section-label">05 — Tableau emplois / ressources</div>
+
+    <!-- Ticket investisseur hero -->
+    <div style="background:var(--surface2);border:1px solid var(--border2);border-left:3px solid var(--gold);padding:16px 20px;margin-bottom:24px">
+      <div style="font-size:9px;letter-spacing:0.16em;text-transform:uppercase;color:var(--text3);margin-bottom:6px">Ticket investisseur total</div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:300;color:var(--gold);line-height:1" id="kv-fund-ticket">—</div>
+      <div style="font-size:10px;color:var(--text3);margin-top:6px" id="kv-fund-ticket-detail">—</div>
+    </div>
+
+    <div class="sub-label" style="margin-top:0">Mode de financement equity</div>
+    <div class="toggle-row" style="margin-bottom:16px">
+      <button class="tog-btn active" id="btn-eq-equity" onclick="setEqMode('equity')">Equity<br><span style="font-size:8px;color:inherit;opacity:.7" id="btn-eq-equity-sub">OC/ADP 30% — PIK 12%</span></button>
+      <button class="tog-btn" id="btn-eq-flex" onclick="setEqMode('flex_equity')">Flex Equity<br><span style="font-size:8px;color:inherit;opacity:.7" id="btn-eq-flex-sub">OC/ADP 70% — PIK 14%</span></button>
+    </div>
+
+    <div class="g2" style="gap:20px;margin-bottom:20px">
+      <div>
+        <div class="sl-group"><div class="sl-head"><span class="sl-label">% ADP/OC (sur ticket fonds)</span><span class="sl-val" id="adp_pct_val">30.0%</span></div><input type="range" id="adp_pct" min="0" max="50" step="5" value="30"></div>
+        <div class="sl-group"><div class="sl-head"><span class="sl-label">Frais d'acquisition</span><span class="sl-val" id="fees_pct_val">2.0%</span></div><input type="range" id="fees_pct" min="0" max="5" step="0.25" value="2"></div>
+      </div>
+      <div>
+        <div class="sl-group"><div class="sl-head"><span class="sl-label">Rendement PIK ADP/OC</span><span class="sl-val" id="adp_yield_pik_val">12.0%</span></div><input type="range" id="adp_yield_pik" min="0" max="20" step="0.5" value="12"></div>
+        <div class="sl-group"><div class="sl-head"><span class="sl-label">Rendement Cash ADP/OC</span><span class="sl-val" id="adp_yield_cash_val">0.0%</span></div><input type="range" id="adp_yield_cash" min="0" max="10" step="0.5" value="0"></div>
+      </div>
+    </div>
+    <div class="note" style="margin-bottom:16px">ADP/OC : prioritaires sur l'equity ordinaire à la sortie, juniors par rapport à la dette. Rendement préférentiel capitalisé (PIK) + coupon cash optionnel.</div>
+
+    <!-- E/R side by side -->
+    <div class="g2" style="gap:24px;align-items:end">
+      <div>
+        <table class="tbl" style="font-size:12px">
+          <thead><tr><th>Emplois</th><th class="r">M€</th></tr></thead>
+          <tbody id="er-emplois"></tbody>
+        </table>
+      </div>
+      <div>
+        <table class="tbl" style="font-size:12px">
+          <thead><tr><th>Ressources</th><th class="r">M€</th></tr></thead>
+          <tbody id="er-ressources"></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="er-check" class="note" style="margin-top:12px"></div>
+
+    <div class="divider"></div>
+    <div class="section-label">Table de capitalisation post-deal</div>
+    <div class="g2" style="gap:24px;margin-top:4px">
+      <div>
+        <div class="sub-label" style="margin-top:0">Non Fully Diluted (NFD)</div>
+        <table class="tbl" style="font-size:12px">
+          <thead><tr><th>Actionnaire</th><th class="r">Instrument</th><th class="r">Montant</th><th class="r">% NFD</th></tr></thead>
+          <tbody id="captable-nfd"></tbody>
+        </table>
+      </div>
+      <div>
+        <div class="sub-label" style="margin-top:0">Fully Diluted (FD) — impact OC/ADP</div>
+        <table class="tbl" style="font-size:12px">
+          <thead><tr><th>Actionnaire</th><th class="r">Instrument</th><th class="r">Montant</th><th class="r">% FD</th></tr></thead>
+          <tbody id="captable-fd"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="btn-next"><button class="btn-prev" onclick="goStep(3)">← Dette</button><button onclick="goStep(5)">Business Plan →</button></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     STEP 06 — BUSINESS PLAN
+══════════════════════════════════════════════════════════════ -->
+<div class="section" id="step-5">
+  <div class="card">
+    <div class="section-label">06 — Business Plan & Cash Flow Statement</div>
+
+    <!-- Hypothèses -->
+    <div class="g4" style="margin-bottom:8px">
+      <div class="sl-group"><div class="sl-head"><span class="sl-label">Durée du BP</span><span class="sl-val" id="holding_val">5 ans</span></div><input type="range" id="holding" min="1" max="7" step="1" value="5"></div>
+      <div class="sl-group"><div class="sl-head"><span class="sl-label">Croissance CA / an</span><span class="sl-val" id="ca_growth_val">5.0%</span></div><input type="range" id="ca_growth" min="-5" max="30" step="0.5" value="5"></div>
+      <div class="sl-group"><div class="sl-head"><span class="sl-label">Croissance EBITDA / an</span><span class="sl-val" id="ebitda_growth_val">5.0%</span></div><input type="range" id="ebitda_growth" min="-5" max="30" step="0.5" value="5"></div>
+      <div class="sl-group"><div class="sl-head"><span class="sl-label">Taux IS</span><span class="sl-val" id="tax_rate_val">25%</span></div><input type="range" id="tax_rate" min="15" max="35" step="1" value="25"></div>
+    </div>
+    <div class="g3" style="margin-bottom:6px">
+      <div class="sl-group"><div class="sl-head"><span class="sl-label">D&A / EBITDA</span><span class="sl-val" id="da_rate_val">12%</span></div><input type="range" id="da_rate" min="0" max="30" step="1" value="12"></div>
+      <div class="sl-group"><div class="sl-head"><span class="sl-label">Capex / EBITDA</span><span class="sl-val" id="capex_val">15%</span></div><input type="range" id="capex" min="0" max="60" step="2.5" value="15"></div>
+      <div class="sl-group"><div class="sl-head"><span class="sl-label">ΔBFR / CA (si croissance)</span><span class="sl-val" id="bfr_val">3%</span></div><input type="range" id="bfr_rate" min="0" max="10" step="0.5" value="3"></div>
+    </div>
+
+    <!-- Cash sweep -->
+    <div style="background:var(--surface2);border:1px solid var(--border);padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3)">
+        <input type="checkbox" id="sweep_on" style="accent-color:var(--gold)">
+        Cash sweep (remboursement anticipé FCF excédentaire)
+      </label>
+      <div id="sweep-params" style="display:flex;align-items:center;gap:10px;flex:1;min-width:200px;opacity:0.4;pointer-events:none">
+        <span style="font-size:10px;color:var(--text3);white-space:nowrap">% du FCF excédentaire :</span>
+        <input type="range" id="sweep_pct" min="0" max="100" step="10" value="50" style="flex:1" oninput="S.sweep_pct=parseFloat(this.value);document.getElementById('sweep_pct_val').textContent=this.value+'%';renderAll()">
+        <span style="font-size:13px;color:var(--gold);font-weight:500;min-width:40px" id="sweep_pct_val">50%</span>
+      </div>
+    </div>
+
+    <!-- ATAD toggle -->
+    <div style="background:var(--surface2);border:1px solid var(--border);padding:10px 18px;margin-bottom:20px">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3)">
+        <input type="checkbox" id="atad_on" checked onchange="S.atad_on=this.checked;renderAll()" style="accent-color:var(--gold)">
+        Règle ATAD (France) — déductibilité intérêts plafonnée à max(30% EBITDA, 3M€)
+      </label>
+    </div>
+
+    <!-- P&L table -->
+    <div class="sub-label">Compte de résultat</div>
+    <div style="overflow-x:auto;margin-bottom:20px">
+      <table class="tbl"><thead id="pl-head"></thead><tbody id="pl-body"></tbody></table>
+    </div>
+
+    <!-- Cash Flow table -->
+    <div class="sub-label">Cash Flow Statement</div>
+    <div style="overflow-x:auto">
+      <table class="tbl"><thead id="cf-head"></thead><tbody id="cf-body"></tbody></table>
+    </div>
+  </div>
+  <div class="btn-next"><button class="btn-prev" onclick="goStep(4)">← Emplois / Ressources</button><button onclick="goStep(6)">Hypothèses de sortie →</button></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     STEP 07 — SORTIE
+══════════════════════════════════════════════════════════════ -->
+<div class="section" id="step-6">
+  <div class="card">
+    <div class="section-label">07 — Hypothèses de sortie</div>
+    <div class="g2" style="margin-bottom:20px">
+      <div style="background:var(--surface2);border:1px solid var(--border);padding:16px">
+        <div style="font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Durée de détention</div>
+        <div style="font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:300;color:var(--gold)" id="exit-holding-display">5 ans</div>
+        <div style="font-size:10px;color:var(--text3);margin-top:4px">= durée du BP (modifiable à l'étape 06)</div>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);padding:16px">
+        <div style="font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:var(--text3);margin-bottom:10px">Multiple de sortie (EV/EBITDA)</div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:10px;color:var(--text3);margin-bottom:10px">
+          <input type="checkbox" id="exit_mult_linked" checked onchange="toggleExitMult(this.checked)" style="accent-color:var(--gold)">
+          Lié au multiple d'entrée
+        </label>
+        <div style="font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:300;color:var(--gold)" id="exit-mult-linked-display">8.0x</div>
+        <div id="exit-mult-custom" style="display:none">
+          <div class="sl-head"><span class="sl-label">Multiple personnalisé</span><span class="sl-val" id="exit_multiple_val">8.0x</span></div>
+          <input type="range" id="exit_multiple" min="3" max="16" step="0.5" value="8">
+        </div>
+      </div>
+    </div>
+
+    <div class="g3" style="margin-bottom:12px">
+      <div class="kpi"><div class="kpi-label">EBITDA à la sortie</div><div class="kpi-val gold" id="exit-ebitda">—</div><div class="kpi-sub" id="exit-ebitda-sub">—</div></div>
+      <div class="kpi"><div class="kpi-label">EV de sortie</div><div class="kpi-val gold" id="exit-ev">—</div><div class="kpi-sub" id="exit-ev-sub">—</div></div>
+      <div class="kpi"><div class="kpi-label">Dette brute résiduelle</div><div class="kpi-val" id="exit-dette">—</div><div class="kpi-sub" id="exit-dette-sub">—</div></div>
+    </div>
+    <div class="g3">
+      <div class="kpi"><div class="kpi-label">Trésorerie (EoP)</div><div class="kpi-val" id="exit-cash">—</div><div class="kpi-sub">Cash fin de période</div></div>
+      <div class="kpi"><div class="kpi-label">DFN résiduelle</div><div class="kpi-val" id="exit-dfn">—</div><div class="kpi-sub">Dette brute − trésorerie</div></div>
+      <div class="kpi"><div class="kpi-label">Equity value sortie</div><div class="kpi-val pos" id="exit-eq">—</div><div class="kpi-sub">EV − DFN résiduelle</div></div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-label">Table de sensibilité #1 — TRI fonds (croissance EBITDA × multiple sortie)</div>
+    <div style="overflow-x:auto;margin-bottom:28px">
+      <table class="sens-tbl"><thead><tr id="sens1-head"></tr></thead><tbody id="sens1-body"></tbody></table>
+    </div>
+
+    <div class="section-label">Table de sensibilité #2 — TRI fonds (multiple entrée × levier senior)</div>
+    <p style="font-size:10px;color:var(--text3);margin-bottom:12px">Impact du prix d'acquisition vs niveau de financement sur le retour fonds.</p>
+    <div style="overflow-x:auto">
+      <table class="sens-tbl"><thead><tr id="sens2-head"></tr></thead><tbody id="sens2-body"></tbody></table>
+    </div>
+  </div>
+  <div class="btn-next"><button class="btn-prev" onclick="goStep(5)">← Business Plan</button><button onclick="goStep(7)">Proceeds & TRI →</button></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     STEP 08 — PROCEEDS & TRI
+══════════════════════════════════════════════════════════════ -->
+<div class="section" id="step-7">
+  <div class="card">
+    <div class="section-label">08 — Waterfall — Distribution des produits</div>
+    <div id="wf-container" style="margin-bottom:24px"></div>
+
+    <div class="divider"></div>
+    <div class="section-label">Retour par investisseur</div>
+    <div id="proc-container" style="margin-bottom:24px"></div>
+
+    <div class="divider"></div>
+    <div class="section-label">Cap Table à la sortie</div>
+    <table class="tbl" id="exit-captable">
+      <thead><tr><th>Participant</th><th class="r">Invest. initial</th><th class="r">Produit brut</th><th class="r">MoM</th><th class="r">TRI</th><th class="r">% du produit equity</th></tr></thead>
+      <tbody id="exit-captable-body"></tbody>
+    </table>
+
+    <div class="divider"></div>
+    <button class="btn btn-primary" id="btn-ai" onclick="triggerAI()">◆ Diagnostic Valmont Advisory — Générer l'analyse IA</button>
+    <div class="ai-box" id="ai-box">
+      <div class="ai-hdr"><div class="ai-dot"></div><span class="ai-title">Analyse Valmont Advisory</span></div>
+      <div class="ai-content" id="ai-content"></div>
+    </div>
+  </div>
+  <div class="btn-next"><button class="btn-prev" onclick="goStep(6)">← Sortie</button><button onclick="goStep(8)">Échéancier →</button></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     STEP 09 — ÉCHÉANCIER DE DETTES
+══════════════════════════════════════════════════════════════ -->
+<div class="section" id="step-8">
+  <div class="card">
+    <div class="section-label">09 — Échéancier de dettes — Debt Schedule</div>
+    <p style="font-size:11px;color:var(--text3);margin-bottom:16px;line-height:1.7">Détail annuel du service de la dette par instrument. Encours début / Intérêts cash / PIK / Amortissement / Cash sweep / Encours fin.</p>
+    <div class="ds-band" id="ds-band"></div>
+    <div class="ds-checks" id="ds-checks"></div>
+    <div class="divider"></div>
+    <div id="ds-body"></div>
+  </div>
+  <div class="btn-next"><button class="btn-prev" onclick="goStep(7)">← Proceeds & TRI</button><span></span></div>
+</div>
+
+<footer>
+  <div class="footer-l">
+    <div>Document confidentiel — Usage exclusif du destinataire</div>
+    <div id="footer-date"></div>
+  </div>
+  <div class="footer-r">Valmont Advisory</div>
+</footer>
+<div class="disclaimer">Ce simulateur est fourni à titre indicatif uniquement. Les projections financières ne constituent pas un conseil en investissement. Valmont Advisory recommande une revue complète par ses équipes avant toute décision.</div>
+
+</div><!-- /container -->
+
+<script>
+'use strict';
+// ═══════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════
+const S = {
+  revenue:20, ebitda:4, debt_gross:0, cash:0, debt_refi_pct:100, cash_use:0,
+  entry_multiple:8,
+  holding:5, ca_growth:5, ebitda_growth:5,
+  da_rate:12, capex:15, bfr_rate:3, tax_rate:25,
+  atad_on:true,
+  sweep_on:false, sweep_pct:50,
+  senior_on:false, senior_lev:3,
+  euribor:2.1,
+  ta_pct:70, ta_spread:1.9, ta_mat:6,
+  tb_pct:30, tb_spread:2.3, tb_mat:7,
+  mezz_on:false, mezz_lev:1.5, mezz_rate_cash:5, mezz_pik:10,
+  uni_on:false, uni_lev:4.5, uni_spread:6.5, uni_mat:7,
+  eq_mode:'equity',
+  adp_pct:30, adp_yield:12, adp_yield_cash:0, adp_yield_pik:12, fees_pct:2,
+  exit_mult_linked:true, exit_multiple:8,
+};
+
+let shareholders = [
+  {id:1, name:'Fondateur',             cat:'fondateur',    pct:70, cashout_pct:50,  reinv_pct:50},
+  {id:2, name:'Management',            cat:'management',   pct:20, cashout_pct:50,  reinv_pct:50},
+  {id:3, name:'Investisseur financier',cat:'investisseur', pct:10, cashout_pct:100, reinv_pct:0},
+];
+let shId = 4;
+
+let ebitaAdjs = [{id:1, label:'Charges non récurrentes', amt:0}];
+let adjId = 2;
+
+const CAT_LABELS = {fondateur:'Fondateur', management:'Management', investisseur:'Inv. Financier'};
+const CAT_TAGS   = {fondateur:'tag-f', management:'tag-m', investisseur:'tag-i'};
+
+// ═══════════════════════════════════════════════════════════════
+//  FORMATTERS
+// ═══════════════════════════════════════════════════════════════
+const f1  = n => (n!=null&&!isNaN(n)) ? n.toFixed(1) : '—';
+const f2  = n => (n!=null&&!isNaN(n)) ? n.toFixed(2) : '—';
+const fM  = n => (n!=null&&!isNaN(n)) ? `${f1(n)}M€` : '—';
+const fP  = n => (n!=null&&!isNaN(n)) ? `${f1(n)}%` : '—';
+const fX  = n => (n!=null&&!isNaN(n)) ? `${f1(n)}x` : '—';
+const fOut= n => (n!=null&&!isNaN(n)&&n>0.0005) ? `(${fM(n)})` : '—';
+
+function ebitdaAdj()      { return ebitaAdjs.reduce((s,a)=>s+a.amt,0); }
+function ebitdaAdjusted() { return S.ebitda + ebitdaAdj(); }
+
+// ═══════════════════════════════════════════════════════════════
+//  IRR (Newton-Raphson)
+// ═══════════════════════════════════════════════════════════════
+function calcIRR(cfs) {
+  if(cfs.every(c=>c===0)) return null;
+  let r = 0.2;
+  for(let i=0;i<200;i++){
+    let npv=0, d=0;
+    for(let t=0;t<cfs.length;t++){
+      const disc = Math.pow(1+r,t);
+      npv += cfs[t]/disc;
+      d   -= t*cfs[t]/(disc*(1+r));
+    }
+    if(Math.abs(d)<1e-12) break;
+    const nr = r - npv/d;
+    if(Math.abs(nr-r)<1e-8){ r=nr; break; }
+    r = nr;
+    if(!isFinite(r)) return null;
+  }
+  return (isFinite(r)&&r>-1&&r<100) ? r*100 : null;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CORE ENGINE
+// ═══════════════════════════════════════════════════════════════
+function calc(ov={}) {
+  const p = {...S, ...ov};
+  const eb = (ov.ebitda_base!==undefined) ? ov.ebitda_base : ebitdaAdjusted();
+
+  // ── Rates ──
+  const ta_rate = p.euribor + p.ta_spread;
+  const tb_rate = p.euribor + p.tb_spread;
+  const uni_rate= p.euribor + p.uni_spread;
+
+  // ── Debt amounts ──
+  const senior_amt= p.senior_on ? eb*p.senior_lev : 0;
+  const ta_amt    = senior_amt*(p.ta_pct/100);
+  const tb_amt    = senior_amt*(p.tb_pct/100);
+  const mezz_amt  = p.mezz_on  ? eb*p.mezz_lev   : 0;
+  const uni_amt   = p.uni_on   ? eb*p.uni_lev    : 0;
+  const total_debt= senior_amt+mezz_amt+uni_amt;
+  const blended_sr= senior_amt>0 ? (ta_amt*ta_rate+tb_amt*tb_rate)/senior_amt : 0;
+
+  // ── DFN & Equity ──
+  const dfn        = p.debt_gross - p.cash;
+  const debt_refi  = p.debt_gross * p.debt_refi_pct / 100;
+  const cash_use   = Math.min(p.cash_use, p.cash);
+  const exit_mult  = p.exit_mult_linked ? p.entry_multiple : p.exit_multiple;
+  const ev_entry   = eb * p.entry_multiple;
+  const equity_val = Math.max(ev_entry - dfn, 0);
+
+  // ── Cap table cashout/reinv ──
+  let total_cashout=0, total_reinv=0;
+  shareholders.forEach(sh=>{
+    const v = (sh.pct/100)*equity_val;
+    total_cashout += v*sh.cashout_pct/100;
+    total_reinv   += v*sh.reinv_pct/100;
+  });
+
+  // ── Sources & uses ──
+  const fees        = ev_entry * p.fees_pct/100;
+  const total_uses  = ev_entry + fees + debt_refi;
+  const fund_ticket = Math.max(total_uses - total_reinv - total_debt - cash_use, 0);
+  const fund_adp    = fund_ticket * p.adp_pct/100;
+  const fund_ao     = fund_ticket * (1-p.adp_pct/100);
+
+  // ── N+1 interest (display only) ──
+  const int_sr1  = senior_amt * blended_sr/100;
+  const int_mz1  = mezz_amt  * p.mezz_rate_cash/100;
+  const int_un1  = uni_amt   * uni_rate/100;
+  const total_int1 = int_sr1+int_mz1+int_un1;
+
+  // ══════════════════════════════════════════
+  //  YEAR-BY-YEAR LOOP
+  // ══════════════════════════════════════════
+  let ta=ta_amt, tb=tb_amt, mz=mezz_amt, un=uni_amt;
+  let cash_bop = p.cash;
+  const bp = [];
+
+  for(let y=0; y<=p.holding; y++){
+    // ── Growth ──
+    const ca_y    = p.revenue * Math.pow(1+p.ca_growth/100, y);
+    const ebitda_y= eb        * Math.pow(1+p.ebitda_growth/100, y);
+    const da_y    = ebitda_y  * p.da_rate/100;
+    const ebit_y  = ebitda_y  - da_y;
+
+    // ── Interest (beginning of period) ──
+    const int_ta_y  = ta * ta_rate/100;
+    const int_tb_y  = tb * tb_rate/100;
+    const int_sr_y  = int_ta_y + int_tb_y;
+    const int_mz_cash_y = mz * p.mezz_rate_cash/100;
+    const int_mz_pik_y  = mz * p.mezz_pik/100;
+    const int_un_y  = un * uni_rate/100;
+    const int_cash_y= int_sr_y + int_mz_cash_y + int_un_y;
+    const int_all_y = int_cash_y + int_mz_pik_y;
+
+    // ── IS — ATAD France (art. 212 bis CGI) ──
+    // Net financial charges deductible: max(30% EBITDA, 3M€) if > 3M€ threshold
+    let int_deductible_y;
+    if(p.atad_on && int_all_y > 3.0) {
+      int_deductible_y = Math.max(ebitda_y * 0.30, 3.0);
+    } else {
+      int_deductible_y = int_all_y;
+    }
+    const ebt_y = ebit_y - int_deductible_y;
+    const is_y  = Math.max(ebt_y * p.tax_rate/100, 0);
+    const ni_y  = ebt_y - is_y;
+
+    // ── ΔBFr & Capex ──
+    const bfr_y  = y>0 ? ca_y * p.bfr_rate/100 * Math.abs(p.ca_growth/100) : 0;
+    const capex_y= ebitda_y * p.capex/100;
+
+    // ── FCF avant service dette ──
+    const fcf_y = ebitda_y - bfr_y - capex_y - is_y;
+
+    // ── Mandatory amortization ──
+    // TB is bullet (in fine) — no amortization, repaid at maturity
+    let amort_ta=0, amort_tb=0, amort_un=0;
+    if(y>0){
+      amort_ta = ta>0.001 ? Math.min(ta_amt/Math.max(p.ta_mat,1), ta) : 0;
+      // TB: bullet repayment only at maturity
+      amort_tb = (y === Math.round(p.tb_mat) && tb > 0.001) ? tb : 0;
+      amort_un = un>0.001 ? Math.min(uni_amt/Math.max(p.uni_mat,1), un) : 0;
+    }
+    const amort_mand = amort_ta+amort_tb+amort_un;
+
+    // ── Cash sweep (optional) ──
+    let sweep=0;
+    if(y>0 && p.sweep_on){
+      const excess = Math.max(fcf_y - int_cash_y - amort_mand, 0);
+      sweep = excess * p.sweep_pct/100;
+      // Apply to TA first, then TB (only if at maturity), then UN
+      const sweep_ta = Math.min(sweep, Math.max(ta-amort_ta, 0));
+      // No sweep on TB since it's bullet
+      const sweep_un = Math.min(sweep-sweep_ta, Math.max(un-amort_un, 0));
+      amort_ta += sweep_ta;
+      // amort_un += sweep_un; // uncomment to sweep unitranche too
+    }
+
+    // ── Net cash ──
+    const net_cash_y = fcf_y - int_cash_y - amort_ta - amort_tb - amort_un;
+    const cash_eop   = (y===0) ? cash_bop : cash_bop + net_cash_y;
+
+    // ── Update balances ──
+    if(y>0){
+      ta = Math.max(ta - amort_ta, 0);
+      tb = Math.max(tb - amort_tb, 0);
+      un = Math.max(un - amort_un, 0);
+      mz = mz * (1 + p.mezz_pik/100); // PIK capitalise
+    }
+
+    const dette_brute_y = ta+tb+mz+un;
+    const dfn_y  = dette_brute_y - cash_eop;
+    const debt_svc_y = int_cash_y+amort_ta+amort_tb+amort_un;
+    const dscr_y = debt_svc_y > 0.001 ? fcf_y / debt_svc_y : 99;
+    const lev_y  = ebitda_y > 0.001 ? dfn_y/ebitda_y : 0;
+
+    bp.push({
+      y, ca:ca_y, ebitda:ebitda_y, da:da_y, ebit:ebit_y,
+      int_cash:int_cash_y, int_all:int_all_y, int_deductible:int_deductible_y,
+      int_mz_pik:int_mz_pik_y,
+      ebt:ebt_y, is:is_y, ni:ni_y,
+      bfr:bfr_y, capex:capex_y, fcf:fcf_y,
+      amort_ta, amort_tb, amort_un, sweep,
+      amort_sr:amort_ta+amort_tb,
+      net_cash:net_cash_y, cash_bop, cash_eop,
+      dette_brute:dette_brute_y, dfn:dfn_y,
+      dscr:dscr_y, lev:lev_y,
+      ta, tb, mz, un,
+    });
+    cash_bop = cash_eop;
+  }
+
+  const last = bp[bp.length-1];
+
+  // ── Exit waterfall ──
+  const ebitda_exit = last.ebitda;
+  const ev_exit     = ebitda_exit * exit_mult;
+  const vt_exit     = Math.max(ev_exit - last.dfn, 0);
+
+  const adp_redemption = fund_adp * Math.pow(1+p.adp_yield/100, p.holding);
+  const after_debt     = Math.max(ev_exit - last.dette_brute, 0);
+  const adp_proceeds   = Math.min(adp_redemption, after_debt);
+  const equity_proceeds= Math.max(after_debt - adp_proceeds, 0);
+  const total_equity_pool = fund_ao + total_reinv;
+  const ao_proceeds    = total_equity_pool>0.001 ? (fund_ao/total_equity_pool)*equity_proceeds : 0;
+  const reinv_proceeds = equity_proceeds - ao_proceeds;
+  const total_fund_proceeds = adp_proceeds + ao_proceeds;
+
+  const irr_fund = fund_ticket>0.01 ? calcIRR(
+    Array.from({length:p.holding+1},(_,t)=> t===0 ? -fund_ticket : t===p.holding ? total_fund_proceeds : 0)
+  ) : null;
+  const mom_fund = fund_ticket>0.01 ? total_fund_proceeds/fund_ticket : null;
+
+  const inv_proceeds = shareholders.map(sh=>{
+    const sh_val = (sh.pct/100)*equity_val;
+    const ri = sh_val*sh.reinv_pct/100;
+    const co = sh_val*sh.cashout_pct/100;
+    const sh_proc = (ri>0.001&&total_reinv>0.001) ? (ri/total_reinv)*reinv_proceeds : 0;
+    const irr_sh  = ri>0.01 ? calcIRR(
+      Array.from({length:p.holding+1},(_,t)=> t===0?-ri:t===p.holding?sh_proc:0)
+    ) : null;
+    const mom_sh  = ri>0.01 ? sh_proc/ri : null;
+    return {...sh, sh_val, cashout:co, reinv:ri, proceeds:sh_proc, irr:irr_sh, mom:mom_sh};
+  });
+
+  // ── Debt service & DSCR year 1 ──
+  const y1 = bp.length > 1 ? bp[1] : null;
+  const debt_service_1 = y1 ? (y1.int_cash + y1.amort_ta + y1.amort_tb + y1.amort_un) : 0;
+  const dscr_1 = y1 && debt_service_1 > 0.001 ? y1.fcf / debt_service_1 : 99;
+
+  return {
+    eb, dfn, debt_refi, cash_use, ev_entry, equity_val,
+    ta_rate, tb_rate, uni_rate, blended_sr,
+    senior_amt, ta_amt, tb_amt, mezz_amt, uni_amt, total_debt,
+    fees, total_uses, fund_ticket, fund_adp, fund_ao,
+    total_reinv, total_cashout, total_int1,
+    debt_service_1, dscr_1,
+    exit_mult,
+    bp, last, ebitda_exit, ev_exit, vt_exit,
+    adp_redemption, after_debt, adp_proceeds, equity_proceeds,
+    ao_proceeds, reinv_proceeds, total_fund_proceeds,
+    irr_fund, mom_fund, inv_proceeds,
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════════════
+let currentStep = 0;
+function goStep(n) {
+  currentStep = n;
+  document.querySelectorAll('.section').forEach((s,i)=>s.classList.toggle('active',i===n));
+  document.querySelectorAll('.step-btn').forEach((b,i)=>{
+    b.classList.toggle('active',i===n);
+    b.classList.toggle('done',i<n);
+  });
+  renderAll();
+  window.scrollTo(0,0);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CAP TABLE
+// ═══════════════════════════════════════════════════════════════
+function addShareholder(cat) {
+  cat = cat || 'fondateur';
+  const catNames = {fondateur:'Fondateur', management:'Management', investisseur:'Investisseur financier'};
+  const existing = shareholders.filter(s=>s.cat===cat).length;
+  const num = existing + 1;
+  const name = num === 1 ? catNames[cat] : `${catNames[cat]} n°${num}`;
+  shareholders.push({id:shId++, name, cat, pct:0, cashout_pct:100, reinv_pct:0});
+  renderCapTable(); renderCashout();
+}
+function removeShareholder(id) {
+  if(shareholders.length<=1) return;
+  shareholders = shareholders.filter(s=>s.id!==id);
+  renderCapTable(); renderCashout(); renderAll();
+}
+const DEFAULT_CAT_NAMES = {fondateur:'Fondateur', management:'Management', investisseur:'Investisseur financier'};
+const DEFAULT_NAME_RE = /^(Fondateur|Management|Investisseur financier)(\s*n°\d+)?$/;
+
+function updateSH(id, field, val) {
+  const sh = shareholders.find(s=>s.id===id);
+  if(!sh) return;
+  if(['pct','cashout_pct','reinv_pct'].includes(field)) sh[field]=parseFloat(val)||0;
+  else sh[field]=val;
+  // reinv_pct always = 100 - cashout_pct
+  if(field==='cashout_pct') {
+    sh.reinv_pct = Math.max(0, 100 - sh.cashout_pct);
+  }
+  // When category changes and name is still a default, auto-rename
+  if(field==='cat' && DEFAULT_NAME_RE.test(sh.name)) {
+    const newCat = val;
+    const count = shareholders.filter(s=>s.cat===newCat).length;
+    sh.name = count <= 1 ? DEFAULT_CAT_NAMES[newCat] : `${DEFAULT_CAT_NAMES[newCat]} n°${count}`;
+  }
+  renderCapTable(); renderCashout(); renderAll();
+}
+
+function renderCapTable() {
+  const body = document.getElementById('cap-body');
+  const cats = ['fondateur','management','investisseur'];
+  let rows = '';
+  cats.forEach(cat=>{
+    const group = shareholders.filter(s=>s.cat===cat);
+    if(!group.length) return;
+    const tot = group.reduce((a,s)=>a+s.pct,0);
+    group.forEach(sh=>{
+      rows += `<tr>
+        <td class="cap-name-cell">
+          <button class="cap-pencil" onclick="capEdit(${sh.id},'name')" title="Modifier">✎</button>
+          <span class="cap-static" id="cstat-name-${sh.id}">${sh.name}</span>
+          <div class="cap-edit-wrap" id="cedit-name-${sh.id}"><input type="text" value="${sh.name}" onchange="updateSH(${sh.id},'name',this.value)" onkeydown="if(event.key==='Enter'){capEdit(${sh.id},'name')}"></div>
+          <span class="tag ${CAT_TAGS[sh.cat]}">${CAT_LABELS[sh.cat]}</span>
+        </td>
+        <td class="cap-cat-cell">
+          <select class="cap-select" onchange="updateSH(${sh.id},'cat',this.value)">
+            <option value="fondateur" ${sh.cat==='fondateur'?'selected':''}>Fondateur</option>
+            <option value="management" ${sh.cat==='management'?'selected':''}>Management</option>
+            <option value="investisseur" ${sh.cat==='investisseur'?'selected':''}>Inv. Financier</option>
+          </select>
+        </td>
+        <td class="cap-pct-cell">
+          <span class="cap-static-pct" id="cstat-pct-${sh.id}">${f1(sh.pct)}%</span>
+          <div class="cap-edit-wrap" id="cedit-pct-${sh.id}"><input type="number" value="${sh.pct}" min="0" max="100" step="0.5" onchange="updateSH(${sh.id},'pct',this.value)" onkeydown="if(event.key==='Enter'){capEdit(${sh.id},'pct')}">%</div>
+          <button class="cap-pencil" onclick="capEdit(${sh.id},'pct')" title="Modifier" style="margin-left:6px">✎</button>
+        </td>
+        <td class="cap-del-cell"><button class="btn-rm" onclick="removeShareholder(${sh.id})">✕</button></td>
+      </tr>`;
+    });
+    if(group.length>1){
+      rows += `<tr class="cap-sub"><td class="cap-sub-label">Sous-total ${CAT_LABELS[cat]}s</td><td></td><td class="cap-sub-val" style="padding-right:30px">${f1(tot)}%</td><td></td></tr>`;
+    }
+  });
+  body.innerHTML = rows;
+  const tot = shareholders.reduce((a,s)=>a+s.pct,0);
+  const chk = document.getElementById('cap-check');
+  const ok  = Math.abs(tot-100)<0.5;
+  chk.className = 'note '+(ok?'ok':'err');
+  chk.textContent = ok ? '✓ Total : 100%' : `⚠ Total : ${f1(tot)}% — doit être égal à 100%`;
+}
+
+// Cap table edit toggle — pencil on the LEFT
+function capEdit(id, field) {
+  const wrap = document.getElementById('cedit-'+field+'-'+id);
+  const stat = document.getElementById('cstat-'+field+'-'+id);
+  if(!wrap||!stat) return;
+  const isEditing = wrap.classList.contains('editing');
+  if(isEditing) {
+    wrap.classList.remove('editing');
+    stat.style.display = '';
+    return;
+  }
+  stat.style.display = 'none';
+  wrap.classList.add('editing');
+  const inp = wrap.querySelector('input,select');
+  if(inp) { inp.focus(); if(inp.select) inp.select(); }
+}
+
+// Cashout % edit toggle (same pattern)
+function coEdit(id) {
+  const wrap = document.getElementById('coedit-'+id);
+  const stat = document.getElementById('costat-'+id);
+  if(!wrap||!stat) return;
+  const isEditing = wrap.classList.contains('editing');
+  if(isEditing) {
+    wrap.classList.remove('editing');
+    stat.style.display = '';
+    return;
+  }
+  stat.style.display = 'none';
+  wrap.classList.add('editing');
+  const inp = wrap.querySelector('input');
+  if(inp) { inp.focus(); inp.select(); }
+}
+
+// Euribor pencil edit
+function euriborEdit() {
+  const wrap = document.getElementById('euribor-edit');
+  const stat = document.getElementById('euribor-static');
+  if(!wrap||!stat) return;
+  const isEditing = wrap.classList.contains('editing');
+  if(isEditing) {
+    wrap.classList.remove('editing');
+    stat.style.display = '';
+    return;
+  }
+  stat.style.display = 'none';
+  wrap.classList.add('editing');
+  const inp = wrap.querySelector('input');
+  if(inp) { inp.focus(); inp.select(); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CASHOUT
+// ═══════════════════════════════════════════════════════════════
+function renderCashout() {
+  const r = calc();
+  const body = document.getElementById('cashout-body');
+  const cats = ['fondateur','management','investisseur'];
+  let rows = '';
+  let tCO=0, tRI=0, tV=0;
+  cats.forEach(cat=>{
+    const group = shareholders.filter(s=>s.cat===cat);
+    if(!group.length) return;
+    let cCO=0,cRI=0,cV=0;
+    group.forEach(sh=>{
+      // Ensure reinv_pct is synced
+      sh.reinv_pct = Math.max(0, 100 - sh.cashout_pct);
+      const v  = (sh.pct/100)*r.equity_val;
+      const co = v*sh.cashout_pct/100;
+      const ri = v*sh.reinv_pct/100;
+      cCO+=co; cRI+=ri; cV+=v;
+      rows += `<tr>
+        <td style="white-space:nowrap">${sh.name}<span class="tag ${CAT_TAGS[sh.cat]}" style="white-space:nowrap">${CAT_LABELS[sh.cat]}</span></td>
+        <td class="r">${fP(sh.pct)}</td><td class="r">${fM(v)}</td>
+        <td class="r" style="white-space:nowrap">
+          <span class="cap-static-pct" id="costat-${sh.id}">${fP(sh.cashout_pct)}</span>
+          <div class="cap-edit-wrap" id="coedit-${sh.id}"><input type="number" value="${sh.cashout_pct}" min="0" max="100" step="5" onchange="updateSH(${sh.id},'cashout_pct',this.value)" onkeydown="if(event.key==='Enter'){coEdit(${sh.id})}" style="width:55px;text-align:right">%</div>
+          <button class="cap-pencil" onclick="coEdit(${sh.id})" title="Modifier" style="margin-left:4px">✎</button>
+        </td>
+        <td class="gold">${fM(co)}</td>
+        <td class="r" style="color:var(--text2)">${fP(sh.reinv_pct)}</td>
+        <td class="gold">${fM(ri)}</td>
+      </tr>`;
+    });
+    tCO+=cCO; tRI+=cRI; tV+=cV;
+    if(group.length>1){
+      rows += `<tr class="tbl-sub"><td style="padding-left:28px">Sous-total ${CAT_LABELS[cat]}s</td><td class="r">${fP(group.reduce((a,s)=>a+s.pct,0))}</td><td class="r">${fM(cV)}</td><td>—</td><td class="gold">${fM(cCO)}</td><td>—</td><td class="gold">${fM(cRI)}</td></tr>`;
+    }
+  });
+  body.innerHTML = rows;
+  const tot = shareholders.reduce((a,s)=>a+s.pct,0);
+  const totV = (tot/100)*r.equity_val;
+  const coPct  = totV > 0.001 ? tCO/totV*100 : 0;
+  const riPct  = totV > 0.001 ? tRI/totV*100 : 0;
+  document.getElementById('co-tot-pct').textContent    = fP(tot);
+  document.getElementById('co-tot-val').textContent    = fM(totV);
+  document.getElementById('co-tot-cashout-pct').textContent = fP(coPct);
+  document.getElementById('co-tot-cashout').textContent= fM(tCO);
+  document.getElementById('co-tot-reinv-pct').textContent  = fP(riPct);
+  document.getElementById('co-tot-reinv').textContent  = fM(tRI);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  EBITDA ADJUSTMENTS
+// ═══════════════════════════════════════════════════════════════
+function addAdj() {
+  ebitaAdjs.push({id:adjId++, label:'Ajustement', amt:0});
+  renderAdj(); renderAll();
+}
+function removeAdj(id) {
+  ebitaAdjs = ebitaAdjs.filter(a=>a.id!==id);
+  renderAdj(); renderAll();
+}
+function updateAdj(id, field, val) {
+  const a = ebitaAdjs.find(a=>a.id===id);
+  if(!a) return;
+  if(field==='amt') a.amt=parseFloat(val)||0; else a.label=val;
+  renderAdj(); renderAll();
+}
+function renderAdj() {
+  const body = document.getElementById('adj-body');
+  if(!body) return;
+  body.innerHTML = ebitaAdjs.map(a=>`
+    <tr>
+      <td class="tbl-in"><input type="text" value="${a.label}" onchange="updateAdj(${a.id},'label',this.value)" style="width:200px"></td>
+      <td class="r tbl-in" style="white-space:nowrap"><input type="number" value="${a.amt}" step="0.05" onchange="updateAdj(${a.id},'amt',this.value)" style="width:76px;text-align:right"> M€</td>
+      <td><button class="btn-rm" onclick="removeAdj(${a.id})">✕</button></td>
+    </tr>`).join('');
+  const adj   = ebitdaAdj();
+  const total = S.ebitda + adj;
+  const el    = document.getElementById('ebitda-adj-total');
+  if(el) el.textContent = `${fM(total)} (dont retraitements : ${adj>=0?'+':''}${fM(adj)})`;
+  const adjCell = document.getElementById('valo-adj-total');
+  if(adjCell) adjCell.textContent = adj !== 0 ? `${adj>=0?'+':''}${f1(adj)}` : '-';
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  TOGGLE ADJUSTMENTS PANEL
+// ═══════════════════════════════════════════════════════════════
+function toggleAdjPanel() {
+  const panel = document.getElementById('valo-adj-panel');
+  if(!panel) return;
+  panel.style.display = panel.style.display === 'none' ? 'table-row' : 'none';
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  VALO EDIT — Excel-style: static → input on pencil click
+// ═══════════════════════════════════════════════════════════════
+function valoEdit(key) {
+  const wrap  = document.getElementById('vedit-' + key);
+  const stat  = document.getElementById('vstat-' + key);
+  if(!wrap || !stat) return;
+  const isEditing = wrap.classList.contains('editing');
+  if(isEditing) {
+    // Close: commit value
+    wrap.classList.remove('editing');
+    stat.style.display = '';
+    return;
+  }
+  // Open: show input, hide static
+  stat.style.display = 'none';
+  wrap.classList.add('editing');
+  const inp = wrap.querySelector('input');
+  if(inp) { inp.focus(); inp.select(); }
+}
+
+// Close edit on Enter or blur
+document.addEventListener('keydown', function(e) {
+  if(e.key === 'Enter' && e.target.closest('.valo-input-wrap')) {
+    const wrap = e.target.closest('.valo-input-wrap');
+    const key  = wrap.id.replace('vedit-','');
+    valoEdit(key);
+  }
+});
+document.addEventListener('focusout', function(e) {
+  if(e.target.closest('.valo-input-wrap')) {
+    setTimeout(()=>{
+      const wrap = e.target.closest('.valo-input-wrap');
+      if(wrap && wrap.classList.contains('editing') && !wrap.contains(document.activeElement)) {
+        const key = wrap.id.replace('vedit-','');
+        valoEdit(key);
+      }
+    }, 100);
+  }
+});
+
+// Sub-field edit (% refi, cash_use) — uses cap-edit-wrap pattern
+function valoSubEdit(key) {
+  const wrap = document.getElementById('vedit-'+key);
+  const stat = document.getElementById('vstat-'+key);
+  if(!wrap||!stat) return;
+  const isEditing = wrap.classList.contains('editing');
+  if(isEditing) {
+    wrap.classList.remove('editing');
+    stat.style.display = '';
+    return;
+  }
+  stat.style.display = 'none';
+  wrap.classList.add('editing');
+  const inp = wrap.querySelector('input');
+  if(inp) { inp.focus(); inp.select(); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  VALORISATION
+// ═══════════════════════════════════════════════════════════════
+function renderValo() {
+  const eb  = ebitdaAdjusted();
+  const dfn = S.debt_gross - S.cash;
+  const ev  = eb * S.entry_multiple;
+  const eq  = Math.max(ev - dfn, 0);
+  // Legacy hidden
+  document.getElementById('dfn-display').textContent = fM(dfn);
+  // Static displays
+  const sr = document.getElementById('vstat-revenue');
+  if(sr) sr.textContent = f1(S.revenue);
+  const se = document.getElementById('vstat-ebitda');
+  if(se) se.textContent = f1(S.ebitda);
+  const sd = document.getElementById('vstat-debt_gross');
+  if(sd) sd.textContent = S.debt_gross !== 0 ? f1(S.debt_gross) : '-';
+  const sc = document.getElementById('vstat-cash');
+  if(sc) sc.textContent = S.cash !== 0 ? f1(S.cash) : '-';
+  // Sub-fields
+  const sdr = document.getElementById('vstat-debt_refi_pct');
+  if(sdr) sdr.textContent = f1(S.debt_refi_pct)+'%';
+  const scu = document.getElementById('vstat-cash_use');
+  if(scu) scu.textContent = S.cash_use > 0 ? f1(S.cash_use)+'M€' : '0.0M€';
+  // Cap cash_use max
+  const cuInp = document.getElementById('cash_use');
+  if(cuInp) cuInp.max = S.cash;
+  // Side panel details
+  const refiDet = document.getElementById('valo-refi-detail');
+  if(refiDet) refiDet.textContent = `Refi : ${fM(S.debt_gross * S.debt_refi_pct / 100)}`;
+  const cuDet = document.getElementById('valo-cashuse-detail');
+  if(cuDet) cuDet.textContent = `Max : ${fM(S.cash)}`;
+  // Calculated cells
+  const refEl = document.getElementById('valo-ebitda-ref');
+  if(refEl) refEl.textContent = f1(eb);
+  document.getElementById('kv-ev').textContent   = f1(ev);
+  document.getElementById('kv-dfn').textContent  = dfn !== 0 ? f1(dfn) : '-';
+  document.getElementById('kv-eq').textContent   = fM(eq);
+  document.getElementById('kv-marge').textContent= S.revenue>0 ? fP(eb/S.revenue*100) : '—';
+  renderAdj();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  DEBT
+// ═══════════════════════════════════════════════════════════════
+function toggleDebt(name) {
+  S[name+'_on'] = !S[name+'_on'];
+  document.getElementById('dt-'+name).classList.toggle('on', S[name+'_on']);
+  document.getElementById('dp-'+name).classList.toggle('show', S[name+'_on']);
+  document.getElementById('ds-'+name).classList.toggle('active', S[name+'_on']);
+  renderAll();
+}
+
+function renderDebt() {
+  const r  = calc();
+  const eb = r.eb;
+  if(S.senior_on){
+    // Quantum hero display
+    const qta = document.getElementById('quantum-ta');
+    const qtb = document.getElementById('quantum-tb');
+    const qtad = document.getElementById('quantum-ta-detail');
+    const qtbd = document.getElementById('quantum-tb-detail');
+    if(qta) qta.textContent = fM(r.ta_amt);
+    if(qtb) qtb.textContent = fM(r.tb_amt);
+    if(qtad) qtad.textContent = `Taux : ${f2(r.ta_rate)}% (Eur. ${f2(S.euribor)} + ${f2(S.ta_spread)}) — ${S.ta_mat} ans`;
+    if(qtbd) qtbd.textContent = `Taux : ${f2(r.tb_rate)}% (Eur. ${f2(S.euribor)} + ${f2(S.tb_spread)}) — ${S.tb_mat} ans`;
+    const ns  = document.getElementById('note-senior');
+    if(ns) ns.textContent = `Senior total : ${fM(r.senior_amt)} (${fX(S.senior_lev)} EBITDA) — Taux blended : ${f2(r.blended_sr)}%`;
+  }
+  if(S.mezz_on){
+    const n = document.getElementById('note-mezz');
+    if(n) n.textContent=`Mezz : ${fM(r.mezz_amt)} — ${fP(S.mezz_rate_cash)} cash + ${fP(S.mezz_pik)} PIK = ${fP(S.mezz_rate_cash+S.mezz_pik)} all-in`;
+  }
+  if(S.uni_on){
+    const n = document.getElementById('note-uni');
+    if(n) n.textContent=`Unitranche : ${fM(r.uni_amt)} — ${f2(r.uni_rate)}% (Eur. ${f2(S.euribor)} + ${f2(S.uni_spread)}) — Maturité ${S.uni_mat} ans`;
+  }
+  document.getElementById('kv-dette').textContent    = fM(r.total_debt);
+  document.getElementById('kv-dette-sub').textContent= `Senior ${fM(r.senior_amt)} • Mezz ${fM(r.mezz_amt)} • Uni ${fM(r.uni_amt)}`;
+  document.getElementById('kv-lev').textContent      = fX(r.total_debt/Math.max(eb,0.01));
+  document.getElementById('kv-int').textContent      = fM(r.debt_service_1);
+  document.getElementById('kv-int-sub').textContent  = `Intérêts ${fM(r.total_int1)} + Amort. ${fM(r.debt_service_1 - r.total_int1)} — DSCR : ${r.dscr_1 < 90 ? fX(r.dscr_1) : 'n/a'}`;
+
+  // ── DFN Bridge ──
+  const dfnPre    = S.debt_gross - S.cash;                    // DFN pré-opération
+  const refi      = r.debt_refi;                              // dette refinancée (sort du bilan)
+  const cashUse   = r.cash_use;                               // tréso utilisée pour financer
+  const dfnPostRefi = dfnPre - refi + cashUse;                // DFN après refi & utilisation tréso
+  const newDebt   = r.total_debt;                             // nouvelle dette levée
+  const dfnClosing = dfnPostRefi + newDebt;                   // DFN au closing = dette restante + new debt - cash restante
+  // Actual: closing DFN = (debt_gross - refi) + new_debt - (cash - cash_use)
+  const debt_remaining = S.debt_gross - refi;
+  const cash_remaining = S.cash - cashUse;
+  const dfnClose  = debt_remaining + newDebt - cash_remaining;
+  const levClose  = eb > 0.001 ? dfnClose / eb : 0;
+
+  const bridgeBody = document.getElementById('dfn-bridge-body');
+  if(bridgeBody) {
+    const fLev = v => eb > 0.001 ? fX(v/eb) : '—';
+    const rows = [
+      {lbl:'DFN pré-opération', val:dfnPre, lev:fLev(dfnPre), style:''},
+      {lbl:`− Dette refinancée (${f1(S.debt_refi_pct)}%)`, val:-refi, lev:'', style:'color:var(--text3);padding-left:20px;font-size:11px'},
+      {lbl:`+ Utilisation trésorerie`, val:cashUse, lev:'', style:'color:var(--text3);padding-left:20px;font-size:11px'},
+    ];
+    if(debt_remaining > 0.001) rows.push({lbl:'= Dette existante résiduelle', val:debt_remaining, lev:fLev(debt_remaining), style:'font-weight:500'});
+    rows.push(
+      {lbl:'+ Nouvelle dette (opération)', val:newDebt, lev:fLev(newDebt), style:''},
+      {lbl:'− Trésorerie résiduelle', val:-cash_remaining, lev:'', style:'color:var(--text3);padding-left:20px;font-size:11px'},
+    );
+    const totRow = {lbl:'DFN au closing', val:dfnClose, lev:fX(levClose), style:'', tot:true};
+
+    bridgeBody.innerHTML = rows.map(r =>
+      `<tr><td style="${r.style}">${r.lbl}</td><td class="r">${r.val >= 0 ? fM(r.val) : '('+fM(Math.abs(r.val))+')'}</td><td class="r" style="color:var(--text3)">${r.lev}</td></tr>`
+    ).join('') +
+    `<tr class="tbl-tot"><td>${totRow.lbl}</td><td class="gold">${fM(totRow.val)}</td><td class="gold">${totRow.lev}</td></tr>`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  EMPLOIS / RESSOURCES
+// ═══════════════════════════════════════════════════════════════
+function setEqMode(mode) {
+  S.eq_mode = mode;
+  const ap = document.getElementById('adp_pct');
+  const apik = document.getElementById('adp_yield_pik');
+  const acash = document.getElementById('adp_yield_cash');
+  if(mode==='equity') {
+    S.adp_pct=30; S.adp_yield_pik=12; S.adp_yield_cash=0;
+    if(ap){ ap.min=0; ap.max=50; ap.value=S.adp_pct; }
+  } else {
+    S.adp_pct=70; S.adp_yield_pik=14; S.adp_yield_cash=0;
+    if(ap){ ap.min=50; ap.max=100; ap.value=S.adp_pct; }
+  }
+  S.adp_yield = S.adp_yield_cash + S.adp_yield_pik;
+  if(ap) document.getElementById('adp_pct_val').textContent = fP(S.adp_pct);
+  if(apik){ apik.value=S.adp_yield_pik; document.getElementById('adp_yield_pik_val').textContent=fP(S.adp_yield_pik); }
+  if(acash){ acash.value=S.adp_yield_cash; document.getElementById('adp_yield_cash_val').textContent=fP(S.adp_yield_cash); }
+  document.getElementById('btn-eq-equity').classList.toggle('active', mode==='equity');
+  document.getElementById('btn-eq-flex').classList.toggle('active',   mode==='flex_equity');
+  updateEqButtonLabels();
+  renderAll();
+}
+
+function updateEqButtonLabels() {
+  const eqSub = document.getElementById('btn-eq-equity-sub');
+  const fxSub = document.getElementById('btn-eq-flex-sub');
+  if(S.eq_mode==='equity') {
+    if(eqSub) eqSub.textContent = `OC/ADP ${f1(S.adp_pct)}% — PIK ${f1(S.adp_yield_pik)}%${S.adp_yield_cash>0?' + Cash '+f1(S.adp_yield_cash)+'%':''}`;
+    if(fxSub) fxSub.textContent = `OC/ADP 70% — PIK 14%`;
+  } else {
+    if(eqSub) eqSub.textContent = `OC/ADP 30% — PIK 12%`;
+    if(fxSub) fxSub.textContent = `OC/ADP ${f1(S.adp_pct)}% — PIK ${f1(S.adp_yield_pik)}%${S.adp_yield_cash>0?' + Cash '+f1(S.adp_yield_cash)+'%':''}`;
+  }
+}
+
+function renderER() {
+  const r = calc();
+  const T = r.total_uses;
+
+  // Update ticket hero
+  const ftEl = document.getElementById('kv-fund-ticket');
+  const ftDet = document.getElementById('kv-fund-ticket-detail');
+  if(ftEl) ftEl.textContent = fM(r.fund_ticket);
+  if(ftDet) ftDet.textContent = `AO : ${fM(r.fund_ao)} + ADP/OC : ${fM(r.fund_adp)} — Mode ${S.eq_mode==='flex_equity'?'Flex Equity':'Equity'}`;
+
+  // Update button labels in real time
+  updateEqButtonLabels();
+
+  const reinv_shs = shareholders.filter(sh=>{
+    const v = (sh.pct/100)*r.equity_val;
+    return v*sh.reinv_pct/100 > 0.001;
+  });
+
+  // ── EMPLOIS ──
+  const emplois = [
+    {lbl:"Valeur des titres (VT)", val:r.equity_val},
+    {lbl:`↳ dont cash-out`, val:r.total_cashout, sub:true},
+    {lbl:`↳ dont réinvestissement`, val:r.total_reinv, sub:true},
+    ...(r.debt_refi>0.001?[{lbl:`Refinancement dettes (${f1(S.debt_refi_pct)}%)`, val:r.debt_refi}]:[]),
+    {lbl:`Frais d'acquisition (${f1(S.fees_pct)}% EV)`, val:r.fees},
+    {tot:true, lbl:'Total emplois', val:T},
+  ];
+
+  // ── RESSOURCES ──
+  const ressources = [];
+  // Equity
+  reinv_shs.forEach(sh=>{
+    const ri=(sh.pct/100)*r.equity_val*sh.reinv_pct/100;
+    ressources.push({lbl:`Réinvest. ${sh.name}`, val:ri, sub:true});
+  });
+  if(r.fund_ao>0.001) ressources.push({lbl:'Equity AO — Investisseur', val:r.fund_ao, gold:true});
+  const totalEquity = r.fund_ao + r.total_reinv;
+  ressources.push({lbl:'Total Equity', val:totalEquity, bold:true});
+
+  if(r.fund_adp>0.001){
+    const yieldLabel = S.adp_yield_cash>0 ? `PIK ${fP(S.adp_yield_pik)} + Cash ${fP(S.adp_yield_cash)}` : `PIK ${fP(S.adp_yield_pik)}`;
+    ressources.push({lbl:`ADP/OC — Investisseur (${yieldLabel})`, val:r.fund_adp, color:'var(--purple)'});
+  }
+
+  if(r.cash_use>0.001) ressources.push({lbl:'Utilisation de trésorerie', val:r.cash_use});
+
+  if(S.senior_on&&r.senior_amt>0){
+    ressources.push({lbl:`Dette senior (${fX(S.senior_lev)} EBITDA)`, val:r.senior_amt});
+    ressources.push({lbl:`↳ Tranche A — ${f2(r.ta_rate)}% • ${S.ta_mat} ans`, val:r.ta_amt, sub:true});
+    ressources.push({lbl:`↳ Tranche B (in fine) — ${f2(r.tb_rate)}% • ${S.tb_mat} ans`, val:r.tb_amt, sub:true});
+  }
+  if(S.mezz_on&&r.mezz_amt>0) ressources.push({lbl:`Mezzanine (${fX(S.mezz_lev)} EBITDA)`, val:r.mezz_amt});
+  if(S.uni_on&&r.uni_amt>0) ressources.push({lbl:`Unitranche (${fX(S.uni_lev)} EBITDA)`, val:r.uni_amt});
+
+  const totalRes = r.total_debt+r.fund_ticket+r.total_reinv+r.cash_use;
+  ressources.push({tot:true, lbl:'Total ressources', val:totalRes});
+
+  // Pad emplois with empty rows to align totals with ressources
+  const emploisData = emplois.filter(r=>!r.tot);
+  const resData = ressources.filter(r=>!r.tot);
+  while(emploisData.length < resData.length) {
+    emploisData.push({lbl:'', val:null, empty:true});
+  }
+  emploisData.push(emplois.find(r=>r.tot));
+
+  // Render emplois
+  document.getElementById('er-emplois').innerHTML = emploisData.map(row=>{
+    if(row.empty) return `<tr><td>&nbsp;</td><td></td></tr>`;
+    const cls = row.tot ? 'tbl-tot' : '';
+    const tdS = row.sub ? 'color:var(--text3);padding-left:20px;font-size:11px' : '';
+    const valCls = row.tot ? 'gold' : 'r';
+    return `<tr class="${cls}"><td style="${tdS}">${row.lbl}</td><td class="${valCls}">${fM(row.val||0)}</td></tr>`;
+  }).join('');
+
+  // Render ressources
+  document.getElementById('er-ressources').innerHTML = ressources.map(row=>{
+    const cls = row.tot ? 'tbl-tot' : '';
+    const tdS = row.color ? `color:${row.color}` : row.gold ? 'color:var(--gold)' : row.sub ? 'color:var(--text3);padding-left:20px;font-size:11px' : '';
+    const fw  = row.bold ? ';font-weight:500' : '';
+    const valCls = row.tot ? 'gold' : row.gold ? 'gold' : row.bold ? 'gold' : 'r';
+    const valStyle = (!row.tot&&row.color) ? `color:${row.color}` : '';
+    return `<tr class="${cls}"><td style="${tdS}${fw}">${row.lbl}</td><td class="${valCls}" style="${valStyle}">${fM(row.val||0)}</td></tr>`;
+  }).join('');
+
+  const diff = Math.abs(T-totalRes);
+  const chk  = document.getElementById('er-check');
+  chk.className = 'note '+(diff<0.01?'ok':'err');
+  chk.innerHTML = diff<0.01
+    ? `✓ Tableau équilibré — Ticket fonds : ${fM(r.fund_ticket)} (AO : ${fM(r.fund_ao)} + ADP/OC : ${fM(r.fund_adp)})`
+    : `✗ Écart résiduel : ${fM(diff)} — vérifiez les paramètres`;
+
+  // ── POST-DEAL CAP TABLE ──
+  // NFD = equity ordinaire only (AO), FD = AO + conversion OC/ADP into equity
+  const nfdRows = [];
+  const fdRows  = [];
+
+  // Reinvesting shareholders — AO
+  const reinvAll = shareholders.filter(sh=>{
+    const v = (sh.pct/100)*r.equity_val;
+    return v*sh.reinv_pct/100 > 0.001;
+  });
+  let totalAO = r.fund_ao + r.total_reinv;
+  let totalFD = totalAO + r.fund_adp; // OC/ADP converts to equity on FD basis
+
+  reinvAll.forEach(sh=>{
+    const ri = (sh.pct/100)*r.equity_val*sh.reinv_pct/100;
+    const pctNFD = totalAO>0.001 ? ri/totalAO*100 : 0;
+    const pctFD  = totalFD>0.001 ? ri/totalFD*100 : 0;
+    nfdRows.push({name:sh.name, instr:'AO (réinvest.)', amt:ri, pct:pctNFD, tag:CAT_TAGS[sh.cat], catLabel:CAT_LABELS[sh.cat]});
+    fdRows.push({name:sh.name, instr:'AO (réinvest.)', amt:ri, pct:pctFD, tag:CAT_TAGS[sh.cat], catLabel:CAT_LABELS[sh.cat]});
+  });
+
+  // Fund AO
+  if(r.fund_ao>0.001){
+    const pctNFD = totalAO>0.001 ? r.fund_ao/totalAO*100 : 0;
+    const pctFD  = totalFD>0.001 ? r.fund_ao/totalFD*100 : 0;
+    nfdRows.push({name:'Investisseur', instr:'AO', amt:r.fund_ao, pct:pctNFD, gold:true});
+    fdRows.push({name:'Investisseur', instr:'AO', amt:r.fund_ao, pct:pctFD, gold:true});
+  }
+
+  // Fund ADP/OC — only appears in FD
+  if(r.fund_adp>0.001){
+    const pctFD = totalFD>0.001 ? r.fund_adp/totalFD*100 : 0;
+    fdRows.push({name:'Investisseur', instr:'OC/ADP', amt:r.fund_adp, pct:pctFD, color:'var(--purple)'});
+  }
+
+  function renderCapTablePost(rows, tbodyId, totalAmt) {
+    const body = document.getElementById(tbodyId);
+    if(!body) return;
+    let html = rows.map(r=>{
+      const style = r.gold ? 'color:var(--gold)' : r.color ? `color:${r.color}` : '';
+      const tagHtml = r.tag ? ` <span class="tag ${r.tag}">${r.catLabel}</span>` : '';
+      return `<tr>
+        <td style="${style};white-space:nowrap">${r.name}${tagHtml}</td>
+        <td class="r" style="font-size:11px;color:var(--text3)">${r.instr}</td>
+        <td class="r">${fM(r.amt)}</td>
+        <td class="r" style="${style};font-weight:500">${f1(r.pct)}%</td>
+      </tr>`;
+    }).join('');
+    html += `<tr class="tbl-tot"><td>Total</td><td></td><td class="gold">${fM(totalAmt)}</td><td class="gold">100.0%</td></tr>`;
+    body.innerHTML = html;
+  }
+
+  renderCapTablePost(nfdRows, 'captable-nfd', totalAO);
+  renderCapTablePost(fdRows, 'captable-fd', totalFD);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  BUSINESS PLAN — P&L + CASH FLOW
+// ═══════════════════════════════════════════════════════════════
+function renderBP() {
+  const r    = calc();
+  const cols = ['Entrée', ...Array.from({length:S.holding},(_,i)=>`N+${i+1}`)];
+  const H    = `<tr><th style="min-width:220px">Indicateur</th>${cols.map(c=>`<th class="r">${c}</th>`).join('')}</tr>`;
+
+  // Helper: build one table row. color = string (all cells) or function(d)=>string (per cell)
+  function row(label, fn, opts={}) {
+    const {color, bold, italic} = opts;
+    const lblStyle = [
+      bold   ? 'font-weight:500' : '',
+      italic ? 'font-style:italic' : '',
+      'font-size:10px;letter-spacing:0.08em;text-transform:uppercase',
+      typeof color==='string' ? `color:${color}` : 'color:var(--text3)',
+    ].filter(Boolean).join(';');
+    const cells = r.bp.map(d=>{
+      const c = typeof color==='function' ? color(d) : (color||'');
+      const style = [c?`color:${c}`:'', bold?'font-weight:500':''].filter(Boolean).join(';');
+      return `<td class="r" style="${style}">${fn(d)}</td>`;
+    }).join('');
+    return `<tr><td style="${lblStyle}">${label}</td>${cells}</tr>`;
+  }
+  const SEP = `<tr><td colspan="${cols.length+1}" style="height:6px;border:none;background:transparent"></td></tr>`;
+
+  // P&L
+  document.getElementById('pl-head').innerHTML = H;
+  document.getElementById('pl-body').innerHTML = [
+    row('Chiffre d\'affaires',  d=>fM(d.ca)),
+    row('EBITDA',               d=>fM(d.ebitda), {color:'var(--gold)', bold:true}),
+    row('Marge EBITDA',         d=>fP(d.ebitda/d.ca*100)),
+    SEP,
+    row('— D&A',                d=>d.y>0?fOut(d.da):'—'),
+    row('= EBIT',               d=>d.y>0?fM(d.ebit):'—', {bold:true}),
+    row('— Charges intérêts (cash)', d=>d.y>0?fOut(d.int_cash):'—'),
+    ...(S.mezz_on?[row('— PIK Mezzanine (non cash)', d=>d.y>0&&d.int_mz_pik>0.001?`(${fM(d.int_mz_pik)})`:'—')]:[]),
+    ...(S.atad_on?[row('  (dont intérêts non déductibles ATAD)', d=>{
+      if(!d.y) return '—';
+      const nd=d.int_all-d.int_deductible;
+      return nd>0.001?`+${fM(nd)}`:'—';
+    }, {italic:true})]:[]),
+    row('= EBT',                d=>d.y>0?fM(d.ebt):'—', {bold:true}),
+    row('— IS',                 d=>d.y>0&&d.is>0.001?fOut(d.is):'—'),
+    SEP,
+    row('= Résultat net',       d=>d.y>0?fM(d.ni):'—', {color:d=>d.y>0?(d.ni>=0?'var(--green)':'var(--red)'):'var(--text3)', bold:true}),
+  ].join('');
+
+  // Cash Flow
+  document.getElementById('cf-head').innerHTML = H;
+  document.getElementById('cf-body').innerHTML = [
+    row('EBITDA',                    d=>fM(d.ebitda), {color:'var(--gold)', bold:true}),
+    row('— Variation BFR',           d=>d.y>0&&d.bfr>0.001?fOut(d.bfr):'—'),
+    row('— Capex',                   d=>d.y>0?fOut(d.capex):'—'),
+    row('— IS décaissé',             d=>d.y>0&&d.is>0.001?fOut(d.is):'—'),
+    row('= FCF avant service dette', d=>d.y>0?fM(d.fcf):'—', {color:d=>d.y>0?(d.fcf>=0?'var(--green)':'var(--red)'):'var(--text3)', bold:true}),
+    SEP,
+    ...(S.senior_on?[row('— Amort. senior (TA+TB)', d=>d.y>0&&d.amort_sr>0.001?fOut(d.amort_sr):'—')]:[]),
+    ...(S.uni_on   ?[row('— Amort. unitranche',      d=>d.y>0&&d.amort_un>0.001?fOut(d.amort_un):'—')]:[]),
+    ...(S.sweep_on ?[row('— Cash sweep',              d=>d.sweep>0.001?fOut(d.sweep):'—', {color:'var(--orange)'})]:[]),
+    row('— Intérêts cash',           d=>d.y>0?fOut(d.int_cash):'—'),
+    SEP,
+    row('Trésorerie début (BoP)',     d=>fM(d.cash_bop), {color:'var(--text2)'}),
+    row('Trésorerie fin (EoP)',       d=>fM(d.cash_eop), {color:'var(--text2)', bold:true}),
+    SEP,
+    row('Dette brute (fin période)',  d=>fM(d.dette_brute)),
+    row('Dette nette (DFN)',          d=>fM(d.dfn), {bold:true}),
+    SEP,
+    row('DSCR',              d=>d.y>0?(d.dscr<90?fX(d.dscr):'n/a'):'—', {color:d=>d.y>0?(d.dscr>=2?'var(--green)':d.dscr>=1.2?'var(--gold)':'var(--red)'):'var(--text3)'}),
+    row('Levier (x EBITDA)', d=>fX(d.lev), {color:d=>d.lev<=3.5?'var(--green)':d.lev<=5?'var(--gold)':'var(--red)'}),
+  ].join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  EXIT
+// ═══════════════════════════════════════════════════════════════
+function toggleExitMult(linked) {
+  S.exit_mult_linked = linked;
+  document.getElementById('exit-mult-linked-display').style.display = linked?'block':'none';
+  document.getElementById('exit-mult-custom').style.display          = linked?'none':'block';
+  renderAll();
+}
+
+function renderExit() {
+  const r    = calc();
+  const em   = r.exit_mult;
+
+  const hd   = document.getElementById('exit-holding-display');
+  const ld   = document.getElementById('exit-mult-linked-display');
+  if(hd) hd.textContent = `${Math.round(S.holding)} ans`;
+  if(ld) ld.textContent = `${f1(em)}x`;
+
+  document.getElementById('exit-ebitda').textContent    = fM(r.ebitda_exit);
+  document.getElementById('exit-ebitda-sub').textContent= `${fP(S.ebitda_growth)}/an × ${S.holding} ans`;
+  document.getElementById('exit-ev').textContent        = fM(r.ev_exit);
+  document.getElementById('exit-ev-sub').textContent    = `${fX(em)} × ${fM(r.ebitda_exit)}`;
+  document.getElementById('exit-dette').textContent     = fM(r.last.dette_brute);
+  document.getElementById('exit-dette-sub').textContent = `Levier résiduel : ${fX(r.last.dette_brute/r.ebitda_exit)}x`;
+  document.getElementById('exit-cash').textContent      = fM(r.last.cash_eop);
+  document.getElementById('exit-dfn').textContent       = fM(r.last.dfn);
+  document.getElementById('exit-eq').textContent        = fM(r.vt_exit);
+
+  // ── Sensitivity #1 : croissance EBITDA × multiple sortie ──
+  const mults   = [-2,-1,0,1,2].map(d=>em+d).filter(m=>m>0);
+  const growths = [-4,-2,0,2,4].map(d=>S.ebitda_growth+d);
+  document.getElementById('sens1-head').innerHTML =
+    `<th style="text-align:left;font-size:9px">g EBITDA \\ Multiple sortie</th>${mults.map(m=>`<th>${fX(m)}</th>`).join('')}`;
+  document.getElementById('sens1-body').innerHTML = growths.map(g=>`
+    <tr><td class="rh">${fP(g)}/an</td>
+    ${mults.map(m=>{
+      const rr  = calc({ebitda_growth:g, exit_mult_linked:false, exit_multiple:m});
+      const irr = rr.irr_fund;
+      const cls = irr==null?'':irr>=25?'sens-vhi':irr>=20?'sens-hi':irr>=15?'sens-mid':'sens-low';
+      const act = Math.abs(m-em)<0.01&&Math.abs(g-S.ebitda_growth)<0.01?' sens-act':'';
+      return `<td class="${cls}${act}">${irr!=null?fP(irr):'—'}</td>`;
+    }).join('')}</tr>`).join('');
+
+  // ── Sensitivity #2 : multiple entrée × levier senior ──
+  const entries = [-2,-1,0,1,2].map(d=>S.entry_multiple+d).filter(m=>m>0);
+  const levers  = [-1,-0.5,0,0.5,1].map(d=>S.senior_lev+d).filter(l=>l>=0);
+  document.getElementById('sens2-head').innerHTML =
+    `<th style="text-align:left;font-size:9px">Levier senior \\ Multiple entrée</th>${entries.map(e=>`<th>${fX(e)}</th>`).join('')}`;
+  document.getElementById('sens2-body').innerHTML = levers.map(lev=>`
+    <tr><td class="rh">${fX(lev)} EBITDA</td>
+    ${entries.map(e=>{
+      const rr  = calc({entry_multiple:e, senior_lev:lev});
+      const irr = rr.irr_fund;
+      const cls = irr==null?'':irr>=25?'sens-vhi':irr>=20?'sens-hi':irr>=15?'sens-mid':'sens-low';
+      const act = Math.abs(e-S.entry_multiple)<0.01&&Math.abs(lev-S.senior_lev)<0.01?' sens-act':'';
+      return `<td class="${cls}${act}">${irr!=null?fP(irr):'—'}</td>`;
+    }).join('')}</tr>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  PROCEEDS & TRI
+// ═══════════════════════════════════════════════════════════════
+function renderProceeds() {
+  const r   = calc();
+  const max = Math.max(r.ev_exit, 0.001);
+
+  // Waterfall bars
+  const wf = [
+    {label:'EV de sortie',     val:r.ev_exit,          color:'var(--gold)'},
+    {label:'Remb. dette',      val:r.last.dette_brute, color:'var(--blue)'},
+    {label:'ADP/OC fonds',     val:r.adp_proceeds,     color:'var(--purple)'},
+    {label:'Equity AO fonds',  val:r.ao_proceeds,      color:'var(--green)'},
+    {label:'Réinvestisseurs',  val:r.reinv_proceeds,   color:'rgba(201,168,76,.5)'},
+  ];
+  document.getElementById('wf-container').innerHTML = wf.map(w=>`
+    <div class="wf-bar">
+      <span class="wf-label">${w.label}</span>
+      <div class="wf-track"><div class="wf-fill" style="width:${Math.min(100,w.val/max*100)}%;background:${w.color}"></div></div>
+      <span class="wf-val">${fM(w.val)}</span>
+    </div>`).join('');
+
+  // Per-investor returns
+  const allInv = [
+    {name:'Fonds (total)',  cat:'investisseur', invest:r.fund_ticket, proceeds:r.total_fund_proceeds, irr:r.irr_fund, mom:r.mom_fund},
+    {name:'↳ ADP/OC',      sub:true, invest:r.fund_adp, proceeds:r.adp_proceeds,  irr:null, mom:r.fund_adp>0.001?r.adp_proceeds/r.fund_adp:null},
+    {name:'↳ Equity AO',   sub:true, invest:r.fund_ao,  proceeds:r.ao_proceeds,   irr:null, mom:r.fund_ao>0.001?r.ao_proceeds/r.fund_ao:null},
+    ...r.inv_proceeds.filter(sh=>sh.reinv>0.001).map(sh=>({name:sh.name, cat:sh.cat, invest:sh.reinv, proceeds:sh.proceeds, irr:sh.irr, mom:sh.mom})),
+  ];
+  document.getElementById('proc-container').innerHTML = allInv.map(inv=>{
+    const irrCls = inv.irr==null?'':inv.irr>=20?'pos':inv.irr>=12?'gold':'neg';
+    const momCls = inv.mom==null?'':inv.mom>=2?'pos':inv.mom>=1.5?'gold':'neg';
+    return `<div class="proc-investor" style="${inv.sub?'opacity:.75;margin-left:20px':''}">
+      <div class="proc-name">${inv.name}${inv.cat?`<span class="tag ${CAT_TAGS[inv.cat]||'tag-i'}">${CAT_LABELS[inv.cat]||'Fonds'}</span>`:''}</div>
+      <div class="proc-grid">
+        <div class="proc-item"><label>Investissement</label><div class="val">${fM(inv.invest)}</div></div>
+        <div class="proc-item"><label>Produit à la sortie</label><div class="val gold">${fM(inv.proceeds)}</div></div>
+        <div class="proc-item"><label>Multiple (MoM)</label><div class="val ${momCls}">${inv.mom!=null?fX(inv.mom):'—'}</div></div>
+        <div class="proc-item"><label>TRI</label><div class="val ${irrCls}">${inv.irr!=null?fP(inv.irr):'—'}</div></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // ── Cap table à la sortie ──
+  const total_proceeds = r.after_debt; // total equity pool at exit
+  const rows_ct = [
+    {name:'Nouvel investisseur — ADP/OC', cat:'investisseur', invest:r.fund_adp, proceeds:r.adp_proceeds,
+     mom:r.fund_adp>0.001?r.adp_proceeds/r.fund_adp:null, irr:null,
+     pct_pool: total_proceeds>0.001?r.adp_proceeds/total_proceeds:0},
+    {name:'Nouvel investisseur — Equity AO', cat:'investisseur', invest:r.fund_ao, proceeds:r.ao_proceeds,
+     mom:r.fund_ao>0.001?r.ao_proceeds/r.fund_ao:null, irr:null,
+     pct_pool: total_proceeds>0.001?r.ao_proceeds/total_proceeds:0},
+    ...r.inv_proceeds.filter(sh=>sh.reinv>0.001).map(sh=>({
+      name:sh.name, cat:sh.cat, invest:sh.reinv, proceeds:sh.proceeds,
+      mom:sh.mom, irr:sh.irr,
+      pct_pool: total_proceeds>0.001?sh.proceeds/total_proceeds:0,
+    })),
+  ];
+
+  document.getElementById('exit-captable-body').innerHTML = rows_ct.map(row=>{
+    const irrCls = row.irr==null?'':row.irr>=20?'pos':row.irr>=12?'gold':'neg';
+    const momCls = row.mom==null?'':row.mom>=2?'pos':row.mom>=1.5?'gold':'neg';
+    return `<tr>
+      <td>${row.name}${row.cat?`<span class="tag ${CAT_TAGS[row.cat]||'tag-i'}">${CAT_LABELS[row.cat]||'Fonds'}</span>`:''}</td>
+      <td class="r">${fM(row.invest)}</td>
+      <td class="gold">${fM(row.proceeds)}</td>
+      <td class="${momCls}">${row.mom!=null?fX(row.mom):'—'}</td>
+      <td class="${irrCls}">${row.irr!=null?fP(row.irr):'—'}</td>
+      <td class="r">${fP(row.pct_pool*100)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  ÉCHÉANCIER DE DETTES
+// ═══════════════════════════════════════════════════════════════
+function renderDebtSchedule() {
+  const r      = calc();
+  const bp     = r.bp;
+  const cols   = bp.map(d=>d.y===0?'Entrée':`N+${d.y}`);
+
+  // Replay amortization for schedule
+  let ta=r.ta_amt, tb=r.tb_amt, mz=r.mezz_amt, un=r.uni_amt;
+  const sch = {ta:[], tb:[], mezz:[], uni:[], tot:[]};
+
+  bp.forEach(d=>{
+    const y = d.y;
+
+    const ta_int = ta * r.ta_rate/100;
+    const tb_int = tb * r.tb_rate/100;
+    const un_int = un * r.uni_rate/100;
+    const mz_cash= mz * S.mezz_rate_cash/100;
+    const mz_pik = mz * S.mezz_pik/100;
+
+    const amort_ta_sched = y>0&&r.ta_amt>0.001 ? Math.min(r.ta_amt/Math.max(S.ta_mat,1), ta) : 0;
+    // TB is bullet — only repaid at maturity
+    const amort_tb_sched = (y>0 && y===Math.round(S.tb_mat) && tb>0.001) ? tb : 0;
+    const amort_un_sched = y>0&&r.uni_amt>0.001? Math.min(r.uni_amt/Math.max(S.uni_mat,1), un): 0;
+
+    const sweep_ta = y>0&&S.sweep_on ? d.amort_ta - amort_ta_sched : 0;
+    const total_amort_ta = amort_ta_sched + Math.max(sweep_ta,0);
+    const total_amort_tb = amort_tb_sched; // no sweep on bullet TB
+
+    const ta_close = Math.max(ta - total_amort_ta, 0);
+    const tb_close = Math.max(tb - total_amort_tb, 0);
+    const un_close = Math.max(un - amort_un_sched, 0);
+    const mz_close = y>0 ? mz+mz_pik : mz;
+
+    sch.ta.push({open:ta, int:ta_int, pik:0, amort:total_amort_ta, close:ta_close, svc:ta_int+total_amort_ta});
+    sch.tb.push({open:tb, int:tb_int, pik:0, amort:total_amort_tb, close:tb_close, svc:tb_int+total_amort_tb});
+    sch.mezz.push({open:mz, int:mz_cash, pik:mz_pik, amort:0, close:mz_close, svc:mz_cash});
+    sch.uni.push({open:un, int:un_int, pik:0, amort:amort_un_sched, close:un_close, svc:un_int+amort_un_sched});
+
+    const tot_open  = ta+tb+mz+un;
+    const tot_int   = ta_int+tb_int+mz_cash+un_int;
+    const tot_pik   = mz_pik;
+    const tot_amort = total_amort_ta+total_amort_tb+amort_un_sched;
+    const tot_svc   = tot_int+tot_amort;
+    const tot_close = ta_close+tb_close+mz_close+un_close;
+    const dscr = y>0 && tot_svc>0.001 ? d.fcf/tot_svc : null;
+    const lev  = d.ebitda>0.001 ? tot_close/d.ebitda : null;
+
+    sch.tot.push({open:tot_open, int:tot_int, pik:tot_pik, amort:tot_amort, svc:tot_svc, close:tot_close, dscr, lev});
+
+    if(y>0){ ta=ta_close; tb=tb_close; un=un_close; mz=mz_close; }
+  });
+
+  // ── Summary band ──
+  const tot0   = sch.tot[0].open;
+  const totEnd = sch.tot[sch.tot.length-1].close;
+  const totInt = sch.tot.slice(1).reduce((s,r)=>s+r.int,0);
+  const totPik = sch.tot.slice(1).reduce((s,r)=>s+r.pik,0);
+  const totAmort=sch.tot.slice(1).reduce((s,r)=>s+r.amort,0);
+  const totSvc = sch.tot.slice(1).reduce((s,r)=>s+r.svc,0);
+  const minDSCR= Math.min(...sch.tot.slice(1).filter(r=>r.dscr!=null).map(r=>r.dscr));
+  const avgDSCR= sch.tot.slice(1).filter(r=>r.dscr!=null).reduce((s,r)=>s+r.dscr,0)/Math.max(S.holding,1);
+
+  document.getElementById('ds-band').innerHTML = [
+    {lbl:'Dette initiale',          val:fM(tot0),    color:'var(--gold)'},
+    {lbl:'Intérêts cash cumulés',   val:fM(totInt),  color:'var(--red)'},
+    {lbl:'PIK capitalisé (Mezz)',   val:fM(totPik),  color:'var(--orange)'},
+    {lbl:'Amortissements cumulés',  val:fM(totAmort),color:'var(--red)'},
+    {lbl:'Dette résiduelle',        val:fM(totEnd),  color:totEnd<tot0*0.3?'var(--green)':'var(--text)'},
+  ].map(k=>`<div class="ds-band-cell"><div class="lbl">${k.lbl}</div><div class="val" style="color:${k.color}">${k.val}</div></div>`).join('');
+
+  // ── Checks ──
+  const checks = [
+    {lbl:`DSCR moyen : ${f1(avgDSCR)}x`, cls:avgDSCR>=2?'ok':avgDSCR>=1.3?'warn':'err'},
+    {lbl:`DSCR minimum : ${f1(minDSCR)}x`, cls:minDSCR>=1.5?'ok':minDSCR>=1.0?'warn':'err'},
+    {lbl:`Levier sortie : ${f1(sch.tot[sch.tot.length-1].lev||0)}x EBITDA`, cls:(sch.tot[sch.tot.length-1].lev||99)<=2.5?'ok':(sch.tot[sch.tot.length-1].lev||99)<=4?'warn':'err'},
+    {lbl:`Amort. / Dette init. : ${f1(tot0>0?totAmort/tot0*100:0)}%`, cls:tot0>0&&totAmort/tot0>0.5?'ok':tot0>0&&totAmort/tot0>0.25?'warn':'err'},
+    ...(totPik>0.001?[{lbl:`PIK Mezz. cumulé : +${fM(totPik)}`, cls:'warn'}]:[]),
+    ...(S.sweep_on?[{lbl:`Cash sweep actif (${S.sweep_pct}% FCF excess)`, cls:'ok'}]:[]),
+    ...(S.atad_on?[{lbl:'Règle ATAD activée', cls:'warn'}]:[]),
+  ];
+  document.getElementById('ds-checks').innerHTML = checks.map(c=>`<div class="ds-chk ${c.cls}">${c.cls==='ok'?'✓':c.cls==='warn'?'⚠':'✗'} ${c.lbl}</div>`).join('');
+
+  // ── Instrument table builder ──
+  function instrTable(title, cls, rows, color, hasPik) {
+    const hasData = rows.some(r=>r.open>0.001||r.close>0.001);
+    if(!hasData) return '';
+    const totInt2  = rows.slice(1).reduce((s,r)=>s+r.int,0);
+    const totPik2  = rows.slice(1).reduce((s,r)=>s+r.pik,0);
+    const totAmort2= rows.slice(1).reduce((s,r)=>s+r.amort,0);
+    const totSvc2  = rows.slice(1).reduce((s,r)=>s+r.svc,0);
+    const thead = `<tr>
+      <th style="width:140px;text-align:left">Année</th>
+      <th>Encours début</th><th>Intérêts cash</th>
+      ${hasPik?'<th>PIK</th>':''}
+      <th>Amortissement</th><th>Service total</th><th>Encours fin</th>
+    </tr>`;
+    const tbody = rows.map((row,i)=>`
+      <tr class="${i===0?'y0':''}">
+        <td>${cols[i]}</td>
+        <td class="${row.open>0.001?'dg':''}">${fM(row.open)}</td>
+        <td class="${row.int>0.001?'dn':''}">${row.int>0.001?fOut(row.int):'—'}</td>
+        ${hasPik?`<td class="${row.pik>0.001?'dw':''}">${row.pik>0.001?'+'+fM(row.pik):'—'}</td>`:''}
+        <td class="${row.amort>0.001?'dn':''}">${row.amort>0.001?fOut(row.amort):'—'}</td>
+        <td class="${row.svc>0.001?'dn':''}" style="font-weight:500">${row.svc>0.001?fOut(row.svc):'—'}</td>
+        <td class="${row.close<0.001&&row.open>0.001?'dp':row.close>0.001?'dg':''}">${row.close<0.001&&row.open>0.001?'— Remboursé':fM(row.close)}</td>
+      </tr>`).join('');
+    const tfoot = `<tr class="dtot">
+      <td>Cumul période</td><td>—</td>
+      <td class="dn">${fOut(totInt2)}</td>
+      ${hasPik?`<td class="dw">${totPik2>0.001?'+'+fM(totPik2):'—'}</td>`:''}
+      <td class="dn">${fOut(totAmort2)}</td>
+      <td class="dn" style="font-weight:500">${fOut(totSvc2)}</td>
+      <td>—</td>
+    </tr>`;
+    const meta = `<div class="ds-block-meta">
+      <span>Initial : <strong style="color:${color}">${fM(rows[0].open)}</strong></span>
+      <span>Int. cash : <strong style="color:var(--red)">${fM(totInt2)}</strong></span>
+      ${hasPik?`<span>PIK : <strong style="color:var(--orange)">+${fM(totPik2)}</strong></span>`:''}
+      <span>Amort. : <strong style="color:var(--red)">${fM(totAmort2)}</strong></span>
+      <span>Résiduel : <strong style="color:${rows[rows.length-1].close<0.001?'var(--green)':'var(--text)'}">${fM(rows[rows.length-1].close)}</strong></span>
+    </div>`;
+    return `<div class="ds-block">
+      <div class="ds-block-header">
+        <span class="ds-block-title ${cls}">${title}</span>
+        ${meta}
+      </div>
+      <div style="overflow-x:auto">
+        <table class="ds-tbl">
+          <thead>${thead}</thead>
+          <tbody>${tbody}</tbody>
+          <tfoot>${tfoot}</tfoot>
+        </table>
+      </div>
+    </div>`;
+  }
+
+  // Total table with DSCR & levier
+  function totalTable(rows) {
+    const hasPik2= rows.slice(1).some(r=>r.pik>0.001);
+    const totI=rows.slice(1).reduce((s,r)=>s+r.int,0);
+    const totP=rows.slice(1).reduce((s,r)=>s+r.pik,0);
+    const totA=rows.slice(1).reduce((s,r)=>s+r.amort,0);
+    const totS=rows.slice(1).reduce((s,r)=>s+r.svc,0);
+    const thead = `<tr>
+      <th style="width:140px;text-align:left">Année</th>
+      <th>Encours début</th><th>Intérêts cash</th>
+      ${hasPik2?'<th>PIK</th>':''}
+      <th>Amortissement</th><th>Service total</th>
+      <th>Encours fin</th><th>DSCR</th><th>Levier</th>
+    </tr>`;
+    const tbody = rows.map((row,i)=>{
+      const dCls=row.dscr==null?'':row.dscr>=2?'dp':row.dscr>=1.2?'dw':'dn';
+      const lCls=row.lev==null?'':row.lev<=3?'dp':row.lev<=5?'dw':'dn';
+      return `<tr class="${i===0?'y0':''}">
+        <td>${cols[i]}</td>
+        <td class="dg">${fM(row.open)}</td>
+        <td class="${row.int>0.001?'dn':''}">${row.int>0.001?fOut(row.int):'—'}</td>
+        ${hasPik2?`<td class="${row.pik>0.001?'dw':''}">${row.pik>0.001?'+'+fM(row.pik):'—'}</td>`:''}
+        <td class="${row.amort>0.001?'dn':''}">${row.amort>0.001?fOut(row.amort):'—'}</td>
+        <td class="${row.svc>0.001?'dn':''}" style="font-weight:500">${row.svc>0.001?fOut(row.svc):'—'}</td>
+        <td class="dg" style="font-weight:500">${fM(row.close)}</td>
+        <td class="${dCls}">${row.dscr!=null?fX(row.dscr):'—'}</td>
+        <td class="${lCls}">${row.lev!=null?fX(row.lev):'—'}</td>
+      </tr>`;
+    }).join('');
+    const tfoot = `<tr class="dtot">
+      <td>Cumul période</td><td>—</td>
+      <td class="dn">${fOut(totI)}</td>
+      ${hasPik2?`<td>${totP>0?'+'+fM(totP):'—'}</td>`:''}
+      <td class="dn">${fOut(totA)}</td>
+      <td class="dn" style="font-weight:500">${fOut(totS)}</td>
+      <td class="dg">—</td><td>—</td><td>—</td>
+    </tr>`;
+    return `<div class="ds-block">
+      <div class="ds-block-header" style="border-top:2px solid var(--gold)">
+        <span class="ds-block-title total">Récapitulatif consolidé — Toutes dettes</span>
+        <div class="ds-block-meta">
+          <span>Dette initiale : <strong style="color:var(--gold)">${fM(rows[0].open)}</strong></span>
+          <span>Coût cash total : <strong style="color:var(--red)">${fM(totI+totA)}</strong></span>
+          <span>Résiduel : <strong style="color:${rows[rows.length-1].close<0.001?'var(--green)':'var(--text)'}">${fM(rows[rows.length-1].close)}</strong></span>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="ds-tbl"><thead>${thead}</thead><tbody>${tbody}</tbody><tfoot>${tfoot}</tfoot></table>
+      </div>
+    </div>`;
+  }
+
+  let html = '';
+  if(S.senior_on && r.ta_amt>0.001){
+    html += instrTable(`Tranche A — ${fP(S.ta_pct)} du senior • ${f2(r.ta_rate)}% (Eur. ${f2(S.euribor)}+${f2(S.ta_spread)}) • Mat. ${S.ta_mat} ans`, 'ta', sch.ta, 'var(--blue)', false);
+    if(S.tb_pct>0) html += instrTable(`Tranche B (in fine) — ${fP(S.tb_pct)} du senior • ${f2(r.tb_rate)}% (Eur. ${f2(S.euribor)}+${f2(S.tb_spread)}) • Mat. ${S.tb_mat} ans`, 'tb', sch.tb, 'var(--purple)', false);
+  }
+  if(S.mezz_on && r.mezz_amt>0.001) html += instrTable(`Mezzanine — ${fX(S.mezz_lev)} EBITDA • ${fP(S.mezz_rate_cash)} cash + ${fP(S.mezz_pik)} PIK • Bullet`, 'mezz', sch.mezz, 'var(--orange)', true);
+  if(S.uni_on  && r.uni_amt>0.001)  html += instrTable(`Unitranche — ${fX(S.uni_lev)} EBITDA • ${f2(r.uni_rate)}% (Eur. ${f2(S.euribor)}+${f2(S.uni_spread)}) • Mat. ${S.uni_mat} ans`, 'uni', sch.uni, 'var(--green)', false);
+  html += totalTable(sch.tot);
+  document.getElementById('ds-body').innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  AI DIAGNOSTIC
+// ═══════════════════════════════════════════════════════════════
+async function triggerAI() {
+  const r   = calc();
+  const btn = document.getElementById('btn-ai');
+  const box = document.getElementById('ai-box');
+  const cnt = document.getElementById('ai-content');
+  btn.disabled = true;
+  box.classList.add('show');
+  cnt.innerHTML = '<span style="color:var(--text3);font-style:italic">Analyse en cours...</span>';
+
+  const prompt = `Tu es un banquier d'affaires senior chez Valmont Advisory, spécialisé M&A small cap France. Analyse ce dossier LBO avec la franchise d'un comité d'investissement.
+
+SOCIÉTÉ : CA ${fM(S.revenue)}, EBITDA ajusté ${fM(r.eb)} (marge ${f1(r.eb/S.revenue*100)}%), croissance ${fP(S.ebitda_growth)}/an
+VALORISATION : EV ${fM(r.ev_entry)} (${fX(S.entry_multiple)}× EBITDA), DFN entrée ${fM(r.dfn)}, Equity value ${fM(r.equity_val)}
+DETTE : Senior ${fM(r.senior_amt)}, Mezz ${fM(r.mezz_amt)}, Uni ${fM(r.uni_amt)} — Levier total ${fX(r.total_debt/r.eb)}× — Service dette N+1 ${fM(r.debt_service_1)} — DSCR ${r.dscr_1<90?fX(r.dscr_1):'n/a'}
+EQUITY FONDS : ${fM(r.fund_ticket)} dont AO ${fM(r.fund_ao)} + ADP/OC ${fM(r.fund_adp)} (rdt pref ${fP(S.adp_yield)}) — Mode ${S.eq_mode==='flex_equity'?'Flex Equity':'Equity'}
+RÉINVESTISSEURS : ${fM(r.total_reinv)} — Actionnaires existants
+ATAD : ${S.atad_on?'Activée':'Désactivée'} — Cash sweep : ${S.sweep_on?S.sweep_pct+'%':'inactif'}
+SORTIE (${S.holding} ans) : EV ${fM(r.ev_exit)} (${fX(r.exit_mult)}×), DFN résiduelle ${fM(r.last.dfn)}, Equity sortie ${fM(r.vt_exit)}
+TRI FONDS : ${r.irr_fund!=null?fP(r.irr_fund):'N/C'} — MoM : ${r.mom_fund!=null?fX(r.mom_fund):'N/C'}
+
+Rédige en français une note structurée en 5 sections :
+1. VERDICT — bankabilité et attractivité (2-3 phrases directes)
+2. FORCES — ce qui soutient la thèse (3 points)
+3. RISQUES — points de vigilance et dealbreakers potentiels (3 points)
+4. STRUCTURATION — optimisations recommandées (dette / equity / sortie)
+5. DUE DILIGENCE — 3 questions prioritaires avant engagement
+
+Style : direct, expert, aucun jargon inutile. 300-400 mots maximum.`;
+
+  try {
+    const resp = await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514", max_tokens:1200,
+        messages:[{role:"user", content:prompt}]})
+    });
+    const data = await resp.json();
+    const text = data.content?.map(b=>b.text||'').join('')||'Analyse indisponible.';
+    cnt.textContent='';
+    let i=0;
+    const iv = setInterval(()=>{
+      if(i<text.length){ cnt.textContent+=text[i]; i+=5; }
+      else{ cnt.textContent=text; clearInterval(iv); }
+    },10);
+  } catch(e){
+    cnt.textContent='Analyse temporairement indisponible. Vérifiez la connexion.';
+  }
+  btn.disabled = false;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  RENDER ALL
+// ═══════════════════════════════════════════════════════════════
+function renderAll() {
+  renderValo();
+  renderDebt();
+  renderER();
+  renderBP();
+  renderExit();
+  renderProceeds();
+  renderCashout();
+  renderDebtSchedule();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  BINDINGS
+// ═══════════════════════════════════════════════════════════════
+function bindSlider(id, fmt, key) {
+  const el = document.getElementById(id);
+  const vEl= document.getElementById(id+'_val');
+  if(!el) return;
+  el.addEventListener('input',()=>{
+    S[key] = parseFloat(el.value);
+    if(vEl) vEl.textContent = fmt(S[key]);
+    renderAll();
+  });
+}
+function bindInput(id, key) {
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.addEventListener('input',()=>{ S[key]=parseFloat(el.value)||0; renderAll(); });
+}
+
+// Sliders
+bindSlider('entry_multiple',  v=>`${f1(v)}x`,   'entry_multiple');
+// Euribor — input binding (no longer a slider)
+(function(){
+  const el = document.getElementById('euribor');
+  if(!el) return;
+  el.addEventListener('input',()=>{
+    S.euribor = parseFloat(el.value)||0;
+    document.getElementById('euribor-static').textContent = f2(S.euribor)+'%';
+    renderAll();
+  });
+})();
+bindSlider('senior_lev',      v=>`${f1(v)}x`,    'senior_lev');
+// TA / TB % linked — always sum to 100%
+(function(){
+  const taEl = document.getElementById('ta_pct');
+  const tbEl = document.getElementById('tb_pct');
+  const taV  = document.getElementById('ta_pct_val');
+  const tbV  = document.getElementById('tb_pct_val');
+  if(!taEl||!tbEl) return;
+  taEl.addEventListener('input',()=>{
+    S.ta_pct = parseFloat(taEl.value);
+    S.tb_pct = Math.max(0, 100 - S.ta_pct);
+    tbEl.value = S.tb_pct;
+    if(taV) taV.textContent = f1(S.ta_pct)+'%';
+    if(tbV) tbV.textContent = f1(S.tb_pct)+'%';
+    renderAll();
+  });
+  tbEl.addEventListener('input',()=>{
+    S.tb_pct = parseFloat(tbEl.value);
+    S.ta_pct = Math.max(0, 100 - S.tb_pct);
+    taEl.value = S.ta_pct;
+    if(taV) taV.textContent = f1(S.ta_pct)+'%';
+    if(tbV) tbV.textContent = f1(S.tb_pct)+'%';
+    renderAll();
+  });
+})();
+bindSlider('ta_spread',       v=>`${f2(v)}%`,    'ta_spread');
+bindSlider('ta_mat',          v=>`${Math.round(v)} ans`, 'ta_mat');
+bindSlider('tb_spread',       v=>`${f2(v)}%`,    'tb_spread');
+bindSlider('tb_mat',          v=>`${Math.round(v)} ans`, 'tb_mat');
+bindSlider('mezz_lev',        v=>`${f1(v)}x`,    'mezz_lev');
+bindSlider('mezz_rate_cash',  v=>`${f1(v)}%`,    'mezz_rate_cash');
+bindSlider('mezz_pik',        v=>`${f1(v)}%`,    'mezz_pik');
+bindSlider('uni_lev',         v=>`${f1(v)}x`,    'uni_lev');
+bindSlider('uni_spread',      v=>`${f2(v)}%`,    'uni_spread');
+bindSlider('uni_mat',         v=>`${Math.round(v)} ans`, 'uni_mat');
+// adp_pct — also update button labels
+(function(){
+  const el = document.getElementById('adp_pct');
+  const vEl= document.getElementById('adp_pct_val');
+  if(!el) return;
+  el.addEventListener('input',()=>{
+    S.adp_pct = parseFloat(el.value);
+    if(vEl) vEl.textContent = f1(S.adp_pct)+'%';
+    updateEqButtonLabels();
+    renderAll();
+  });
+})();
+// adp_yield_pik
+(function(){
+  const el = document.getElementById('adp_yield_pik');
+  const vEl= document.getElementById('adp_yield_pik_val');
+  if(!el) return;
+  el.addEventListener('input',()=>{
+    S.adp_yield_pik = parseFloat(el.value);
+    S.adp_yield = S.adp_yield_cash + S.adp_yield_pik;
+    if(vEl) vEl.textContent = f1(S.adp_yield_pik)+'%';
+    updateEqButtonLabels();
+    renderAll();
+  });
+})();
+// adp_yield_cash
+(function(){
+  const el = document.getElementById('adp_yield_cash');
+  const vEl= document.getElementById('adp_yield_cash_val');
+  if(!el) return;
+  el.addEventListener('input',()=>{
+    S.adp_yield_cash = parseFloat(el.value);
+    S.adp_yield = S.adp_yield_cash + S.adp_yield_pik;
+    if(vEl) vEl.textContent = f1(S.adp_yield_cash)+'%';
+    updateEqButtonLabels();
+    renderAll();
+  });
+})();
+bindSlider('fees_pct',        v=>`${f1(v)}%`,    'fees_pct');
+bindSlider('holding',         v=>`${Math.round(v)} ans`, 'holding');
+bindSlider('ca_growth',       v=>`${f1(v)}%`,    'ca_growth');
+bindSlider('ebitda_growth',   v=>`${f1(v)}%`,    'ebitda_growth');
+bindSlider('tax_rate',        v=>`${f1(v)}%`,    'tax_rate');
+bindSlider('da_rate',         v=>`${f1(v)}%`,    'da_rate');
+bindSlider('capex',           v=>`${f1(v)}%`,    'capex');
+bindSlider('bfr_rate',        v=>`${f1(v)}%`,    'bfr_rate');
+bindSlider('exit_multiple',   v=>`${f1(v)}x`,    'exit_multiple');
+
+// Cash sweep toggle
+document.getElementById('sweep_on').addEventListener('change', function(){
+  S.sweep_on = this.checked;
+  const params = document.getElementById('sweep-params');
+  if(params){ params.style.opacity=this.checked?'1':'0.4'; params.style.pointerEvents=this.checked?'auto':'none'; }
+  renderAll();
+});
+
+// Inputs
+['revenue','ebitda','debt_gross','cash','debt_refi_pct','cash_use'].forEach(k=>bindInput(k,k));
+
+// ═══════════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════════
+const today = new Date();
+const dateStr = today.toLocaleDateString('fr-FR',{year:'numeric',month:'long',day:'numeric'});
+document.getElementById('hdr-date').textContent    = dateStr;
+document.getElementById('footer-date').textContent = dateStr;
+
+renderCapTable();
+renderAll();
+
+// ── Drag-to-scroll on steps nav ──
+(function(){
+  const el = document.querySelector('.steps');
+  if(!el) return;
+  let isDown=false, startX, scrollL;
+  el.addEventListener('mousedown',e=>{
+    isDown=true; el.classList.add('dragging');
+    startX=e.pageX-el.offsetLeft; scrollL=el.scrollLeft;
+  });
+  el.addEventListener('mouseleave',()=>{ isDown=false; el.classList.remove('dragging'); });
+  el.addEventListener('mouseup',()=>{ isDown=false; el.classList.remove('dragging'); });
+  el.addEventListener('mousemove',e=>{
+    if(!isDown) return;
+    e.preventDefault();
+    const x=e.pageX-el.offsetLeft;
+    el.scrollLeft=scrollL-(x-startX);
+  });
+})();
+
+// ═══════════════════════════════════════════════════════════════
+//  PROTECTION — Anti clic-droit, anti-inspect, anti-copie
+// ═══════════════════════════════════════════════════════════════
+(function(){
+  // Disable right-click context menu
+  document.addEventListener('contextmenu', e => e.preventDefault());
+
+  // Block keyboard shortcuts for dev tools & view source
+  document.addEventListener('keydown', e => {
+    // F12
+    if(e.key === 'F12') { e.preventDefault(); return false; }
+    // Ctrl+Shift+I (Inspect), Ctrl+Shift+J (Console), Ctrl+Shift+C (Element picker)
+    if(e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key.toUpperCase())) { e.preventDefault(); return false; }
+    // Ctrl+U (View source)
+    if(e.ctrlKey && e.key.toUpperCase() === 'U') { e.preventDefault(); return false; }
+    // Ctrl+S (Save page)
+    if(e.ctrlKey && e.key.toUpperCase() === 'S') { e.preventDefault(); return false; }
+    // Cmd variants for Mac
+    if(e.metaKey && e.altKey && ['I','J','C'].includes(e.key.toUpperCase())) { e.preventDefault(); return false; }
+    if(e.metaKey && e.key.toUpperCase() === 'U') { e.preventDefault(); return false; }
+    if(e.metaKey && e.key.toUpperCase() === 'S') { e.preventDefault(); return false; }
+  });
+
+  // Disable text selection on non-input elements
+  document.addEventListener('selectstart', e => {
+    if(e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+    e.preventDefault();
+  });
+
+  // Disable drag
+  document.addEventListener('dragstart', e => e.preventDefault());
+
+  // Dev tools detection — debugger trap (pauses execution if dev tools open)
+  (function detect(){
+    const d = new Date();
+    debugger;
+    if(new Date() - d > 100) {
+      document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:Outfit,sans-serif;color:#C9A96E;font-size:18px;background:#060F24;text-align:center;padding:40px"><div>⚠ Accès non autorisé<br><span style="font-size:12px;color:#8A9BB5;margin-top:12px;display:block">Ce simulateur est protégé. Veuillez fermer les outils de développement.</span></div></div>';
+    }
+    setTimeout(detect, 3000);
+  })();
+})();
+</script>
+</body>
+</html>
