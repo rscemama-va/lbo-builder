@@ -280,8 +280,55 @@ footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--border);displ
 .footer-r{font-family:'Cormorant Garamond',serif;font-size:12px;color:var(--text3);letter-spacing:0.15em}
 .disclaimer{font-size:12px;color:var(--text3);line-height:1.6;margin-top:16px;padding:16px;border:1px solid var(--border)}
 
-@media(max-width:900px){.g4,.g5{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}.proc-grid{grid-template-columns:repeat(2,1fr)}.ds-band{grid-template-columns:repeat(3,1fr)}.wf-bar{grid-template-columns:100px 1fr 80px}}
-@media(max-width:600px){.g2,.g3,.g4,.g5{grid-template-columns:1fr}.ds-band{grid-template-columns:repeat(2,1fr)}}
+/* ── TABLET ── */
+@media(max-width:900px){
+  .container{width:92%;max-width:92%;padding:24px 16px 80px}
+  .g3,.g4,.g5{grid-template-columns:repeat(2,1fr)}
+  .proc-grid{grid-template-columns:repeat(2,1fr)}
+  .ds-band{grid-template-columns:repeat(3,1fr)}
+  .wf-bar{grid-template-columns:100px 1fr 80px}
+  .valo-layout{flex-direction:column}
+  .valo-tbl{max-width:100%}
+  .valo-side-panel{width:100%;padding-top:16px;display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .valo-slider-wrap input[type=range]{width:120px}
+}
+
+/* ── MOBILE ── */
+@media(max-width:600px){
+  .container{width:100%;max-width:100%;padding:16px 12px 60px}
+  header{flex-direction:column;align-items:flex-start;gap:12px;margin-bottom:24px;padding-bottom:16px}
+  .header-meta{text-align:left}
+  .steps{gap:0;margin-bottom:24px}
+  .step-btn{padding:10px 12px;font-size:10px}
+  .g2,.g3,.g4,.g5{grid-template-columns:1fr}
+  .card{padding:16px;margin-bottom:14px}
+  .kpi{padding:14px}
+  .kpi-val{font-size:28px}
+  .proc-grid{grid-template-columns:1fr 1fr}
+  .proc-item .val{font-size:22px}
+  .ds-band{grid-template-columns:repeat(2,1fr)}
+  .ds-band-cell{padding:10px 12px}
+  .ds-band-cell .val{font-size:22px}
+  .wf-bar{grid-template-columns:1fr;gap:6px;margin-bottom:20px}
+  .wf-label{text-align:left}
+  .wf-val{font-size:20px}
+  .valo-side-panel{grid-template-columns:1fr}
+  .valo-slider-wrap{flex-wrap:wrap}
+  .valo-slider-wrap input[type=range]{width:100%}
+  .btn-next{flex-direction:column;gap:10px}
+  .btn-next button{width:100%}
+  footer{flex-direction:column;gap:12px}
+  /* Horizontal scroll for wide tables */
+  .tbl,.ds-tbl,.sens-tbl,.cap-tbl{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .toggle-row{flex-wrap:wrap}
+  .tog-btn{min-width:0;font-size:10px;padding:8px 10px}
+  .debt-header{padding:10px 14px}
+  .debt-params{padding:0 14px 14px}
+  .ai-box{padding:16px}
+  .inp-wrap input{font-size:16px}
+  input[type=range]::-webkit-slider-thumb{width:20px;height:20px}
+  .cap-name-cell{min-width:140px}
+}
 </style>
 </head>
 <body>
@@ -390,7 +437,7 @@ footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--border);displ
                 <thead><tr><th>Libellé du retraitement</th><th class="r">Montant (M€)</th><th style="width:32px"></th></tr></thead>
                 <tbody id="adj-body"></tbody>
               </table>
-              <button class="btn btn-gold" onclick="addAdj()" style="font-size:9px;padding:5px 12px">+ Retraitement</button>
+              <button class="btn btn-gold" onclick="addAdj()" style="font-size:11px;padding:5px 12px">+ Retraitement</button>
             </div>
           </td>
         </tr>
@@ -530,7 +577,7 @@ footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--border);displ
 
     <!-- Euribor — small reference with pencil -->
     <div style="margin-bottom:20px;display:flex;align-items:center;gap:10px">
-      <span style="font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3)">Euribor 3M :</span>
+      <span style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3)">Euribor 3M :</span>
       <span class="cap-static-pct" id="euribor-static" style="font-size:12px;color:var(--text2)">2.10%</span>
       <div class="cap-edit-wrap" id="euribor-edit"><input type="number" id="euribor" value="2.1" min="0" max="6" step="0.05" style="width:70px;text-align:right">%</div>
       <button class="cap-pencil" onclick="euriborEdit()" title="Modifier" style="margin-left:2px">✎</button>
@@ -553,29 +600,29 @@ footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--border);displ
         </div>
 
         <!-- Quantum TA / TB — hero display -->
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px">
+        <div class="g2" style="margin-bottom:18px">
           <div style="background:var(--surface2);border:1px solid var(--border2);border-left:3px solid var(--blue);padding:16px 20px">
-            <div style="font-size:9px;letter-spacing:0.16em;text-transform:uppercase;color:var(--blue);margin-bottom:6px">Tranche A</div>
+            <div style="font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--blue);margin-bottom:6px">Tranche A</div>
             <div style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;color:var(--text);line-height:1" id="quantum-ta">—</div>
-            <div style="font-size:10px;color:var(--text3);margin-top:6px" id="quantum-ta-detail">—</div>
+            <div style="font-size:12px;color:var(--text3);margin-top:6px" id="quantum-ta-detail">—</div>
           </div>
           <div style="background:var(--surface2);border:1px solid var(--border2);border-left:3px solid var(--purple);padding:16px 20px">
-            <div style="font-size:9px;letter-spacing:0.16em;text-transform:uppercase;color:var(--purple);margin-bottom:6px">Tranche B</div>
+            <div style="font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--purple);margin-bottom:6px">Tranche B</div>
             <div style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;color:var(--text);line-height:1" id="quantum-tb">—</div>
-            <div style="font-size:10px;color:var(--text3);margin-top:6px" id="quantum-tb-detail">—</div>
+            <div style="font-size:12px;color:var(--text3);margin-top:6px" id="quantum-tb-detail">—</div>
           </div>
         </div>
 
         <!-- Paramètres TA / TB -->
         <div class="g2" style="gap:20px">
           <div style="padding:14px;border:1px solid var(--border2);border-left:2px solid var(--blue)">
-            <div style="font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:var(--blue);margin-bottom:12px">Paramètres Tranche A</div>
+            <div style="font-size:12px;letter-spacing:0.18em;text-transform:uppercase;color:var(--blue);margin-bottom:12px">Paramètres Tranche A</div>
             <div class="sl-group"><div class="sl-head"><span class="sl-label">% du senior</span><span class="sl-val" id="ta_pct_val">70%</span></div><input type="range" id="ta_pct" min="10" max="100" step="5" value="70"></div>
             <div class="sl-group"><div class="sl-head"><span class="sl-label">Spread (Euribor +)</span><span class="sl-val" id="ta_spread_val">1.90%</span></div><input type="range" id="ta_spread" min="0.5" max="5" step="0.1" value="1.9"></div>
             <div class="sl-group"><div class="sl-head"><span class="sl-label">Maturité</span><span class="sl-val" id="ta_mat_val">6 ans</span></div><input type="range" id="ta_mat" min="3" max="10" step="1" value="6"></div>
           </div>
           <div style="padding:14px;border:1px solid var(--border2);border-left:2px solid var(--purple)">
-            <div style="font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:var(--purple);margin-bottom:12px">Paramètres Tranche B</div>
+            <div style="font-size:12px;letter-spacing:0.18em;text-transform:uppercase;color:var(--purple);margin-bottom:12px">Paramètres Tranche B</div>
             <div class="sl-group"><div class="sl-head"><span class="sl-label">% du senior</span><span class="sl-val" id="tb_pct_val">30%</span></div><input type="range" id="tb_pct" min="0" max="90" step="5" value="30"></div>
             <div class="sl-group"><div class="sl-head"><span class="sl-label">Spread (Euribor +)</span><span class="sl-val" id="tb_spread_val">2.30%</span></div><input type="range" id="tb_spread" min="0.5" max="6" step="0.1" value="2.3"></div>
             <div class="sl-group"><div class="sl-head"><span class="sl-label">Maturité</span><span class="sl-val" id="tb_mat_val">7 ans</span></div><input type="range" id="tb_mat" min="3" max="10" step="1" value="7"></div>
@@ -643,9 +690,9 @@ footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--border);displ
 
     <!-- Ticket investisseur hero -->
     <div style="background:var(--surface2);border:1px solid var(--border2);border-left:3px solid var(--gold);padding:16px 20px;margin-bottom:24px">
-      <div style="font-size:9px;letter-spacing:0.16em;text-transform:uppercase;color:var(--text3);margin-bottom:6px">Ticket investisseur total</div>
+      <div style="font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--text3);margin-bottom:6px">Ticket investisseur total</div>
       <div style="font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:300;color:var(--gold);line-height:1" id="kv-fund-ticket">—</div>
-      <div style="font-size:10px;color:var(--text3);margin-top:6px" id="kv-fund-ticket-detail">—</div>
+      <div style="font-size:12px;color:var(--text3);margin-top:6px" id="kv-fund-ticket-detail">—</div>
     </div>
 
     <div class="sub-label" style="margin-top:0">Mode de financement equity</div>
@@ -727,12 +774,12 @@ footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--border);displ
 
     <!-- Cash sweep -->
     <div style="background:var(--surface2);border:1px solid var(--border);padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;gap:24px;flex-wrap:wrap">
-      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3)">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3)">
         <input type="checkbox" id="sweep_on" style="accent-color:var(--gold)">
         Cash sweep (remboursement anticipé FCF excédentaire)
       </label>
       <div id="sweep-params" style="display:flex;align-items:center;gap:10px;flex:1;min-width:200px;opacity:0.4;pointer-events:none">
-        <span style="font-size:10px;color:var(--text3);white-space:nowrap">% du FCF excédentaire :</span>
+        <span style="font-size:12px;color:var(--text3);white-space:nowrap">% du FCF excédentaire :</span>
         <input type="range" id="sweep_pct" min="0" max="100" step="10" value="50" style="flex:1" oninput="S.sweep_pct=parseFloat(this.value);document.getElementById('sweep_pct_val').textContent=this.value+'%';renderAll()">
         <span style="font-size:13px;color:var(--gold);font-weight:500;min-width:40px" id="sweep_pct_val">50%</span>
       </div>
@@ -740,7 +787,7 @@ footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--border);displ
 
     <!-- ATAD toggle -->
     <div style="background:var(--surface2);border:1px solid var(--border);padding:10px 18px;margin-bottom:20px">
-      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3)">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3)">
         <input type="checkbox" id="atad_on" checked onchange="S.atad_on=this.checked;renderAll()" style="accent-color:var(--gold)">
         Règle ATAD (France) — déductibilité intérêts plafonnée à max(30% EBITDA, 3M€)
       </label>
@@ -769,13 +816,13 @@ footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--border);displ
     <div class="section-label">07 — Hypothèses de sortie</div>
     <div class="g2" style="margin-bottom:20px">
       <div style="background:var(--surface2);border:1px solid var(--border);padding:16px">
-        <div style="font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Durée de détention</div>
+        <div style="font-size:12px;letter-spacing:0.15em;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Durée de détention</div>
         <div style="font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:300;color:var(--gold)" id="exit-holding-display">5 ans</div>
-        <div style="font-size:10px;color:var(--text3);margin-top:4px">= durée du BP (modifiable à l'étape 06)</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px">= durée du BP (modifiable à l'étape 06)</div>
       </div>
       <div style="background:var(--surface2);border:1px solid var(--border);padding:16px">
-        <div style="font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:var(--text3);margin-bottom:10px">Multiple de sortie (EV/EBITDA)</div>
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:10px;color:var(--text3);margin-bottom:10px">
+        <div style="font-size:12px;letter-spacing:0.15em;text-transform:uppercase;color:var(--text3);margin-bottom:10px">Multiple de sortie (EV/EBITDA)</div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text3);margin-bottom:10px">
           <input type="checkbox" id="exit_mult_linked" checked onchange="toggleExitMult(this.checked)" style="accent-color:var(--gold)">
           Lié au multiple d'entrée
         </label>
@@ -805,7 +852,7 @@ footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--border);displ
     </div>
 
     <div class="section-label">Table de sensibilité #2 — TRI fonds (multiple entrée × levier senior)</div>
-    <p style="font-size:10px;color:var(--text3);margin-bottom:12px">Impact du prix d'acquisition vs niveau de financement sur le retour fonds.</p>
+    <p style="font-size:12px;color:var(--text3);margin-bottom:12px">Impact du prix d'acquisition vs niveau de financement sur le retour fonds.</p>
     <div style="overflow-x:auto">
       <table class="sens-tbl"><thead><tr id="sens2-head"></tr></thead><tbody id="sens2-body"></tbody></table>
     </div>
@@ -1758,7 +1805,7 @@ function renderBP() {
     const lblStyle = [
       bold   ? 'font-weight:500' : '',
       italic ? 'font-style:italic' : '',
-      'font-size:10px;letter-spacing:0.08em;text-transform:uppercase',
+      'font-size:12px;letter-spacing:0.08em;text-transform:uppercase',
       typeof color==='string' ? `color:${color}` : 'color:var(--text3)',
     ].filter(Boolean).join(';');
     const cells = r.bp.map(d=>{
@@ -1850,7 +1897,7 @@ function renderExit() {
   const mults   = [-2,-1,0,1,2].map(d=>em+d).filter(m=>m>0);
   const growths = [-4,-2,0,2,4].map(d=>S.ebitda_growth+d);
   document.getElementById('sens1-head').innerHTML =
-    `<th style="text-align:left;font-size:9px">g EBITDA \\ Multiple sortie</th>${mults.map(m=>`<th>${fX(m)}</th>`).join('')}`;
+    `<th style="text-align:left;font-size:11px">g EBITDA \\ Multiple sortie</th>${mults.map(m=>`<th>${fX(m)}</th>`).join('')}`;
   document.getElementById('sens1-body').innerHTML = growths.map(g=>`
     <tr><td class="rh">${fP(g)}/an</td>
     ${mults.map(m=>{
@@ -1865,7 +1912,7 @@ function renderExit() {
   const entries = [-2,-1,0,1,2].map(d=>S.entry_multiple+d).filter(m=>m>0);
   const levers  = [-1,-0.5,0,0.5,1].map(d=>S.senior_lev+d).filter(l=>l>=0);
   document.getElementById('sens2-head').innerHTML =
-    `<th style="text-align:left;font-size:9px">Levier senior \\ Multiple entrée</th>${entries.map(e=>`<th>${fX(e)}</th>`).join('')}`;
+    `<th style="text-align:left;font-size:11px">Levier senior \\ Multiple entrée</th>${entries.map(e=>`<th>${fX(e)}</th>`).join('')}`;
   document.getElementById('sens2-body').innerHTML = levers.map(lev=>`
     <tr><td class="rh">${fX(lev)} EBITDA</td>
     ${entries.map(e=>{
